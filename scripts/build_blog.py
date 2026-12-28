@@ -134,12 +134,20 @@ def json_ld(payload: object) -> str:
     return dumped.replace("<", "\\u003c")
 
 
+VERIFICATION_TAG = (
+    '<meta name="google-site-verification" content="_q5OzqMt_NNLEgGGA5Hhxuw9vi4N8lC_zoN1xmVlQnM" />'
+)
+
+
 def verification_comment() -> str:
-    return (
-        "  <!-- Google Search Console: paste the verification meta tag from Search Console here.\n"
-        "       Example shape only, do not invent a code:\n"
-        '       <meta name="google-site-verification" content="PASTE_CODE_FROM_SEARCH_CONSOLE"> -->'
-    )
+    return f"  {VERIFICATION_TAG}"
+
+
+def assert_homepage_verification() -> None:
+    index_path = ROOT / "index.html"
+    text = index_path.read_text(encoding="utf-8")
+    if VERIFICATION_TAG not in text:
+        die("index.html is missing the Google Search Console verification tag")
 
 
 def page_shell(
@@ -466,6 +474,7 @@ def cleanup_removed(posts: list[dict]) -> None:
 
 
 def main() -> None:
+    assert_homepage_verification()
     posts = load_posts()
     posts_by_slug = {post["slug"]: post for post in posts}
     (ROOT / "blog" / "index.html").write_text(render_index(posts), encoding="utf-8")
