@@ -158,6 +158,31 @@
   }
 
   // ---------- data normalization ----------
+  function normalizeOfferLinks(value) {
+    if (!Array.isArray(value)) return [];
+    var out = [];
+    value.forEach(function (item) {
+      if (!item || typeof item !== "object") return;
+      out.push({
+        label: item.label == null ? "" : String(item.label),
+        url: item.url == null ? "" : String(item.url)
+      });
+    });
+    return out;
+  }
+  function cleanOfferLinks(value) {
+    return normalizeOfferLinks(value).map(function (item) {
+      return { label: item.label.trim(), url: item.url.trim() };
+    }).filter(function (item) {
+      return item.label || item.url;
+    });
+  }
+  function offerLinkUrlError(url) {
+    var raw = String(url || "").trim();
+    if (!raw) return "";
+    return safeUrl(raw) ? "" : "Ссылка должна начинаться с https:// или http://";
+  }
+
   function normalizeLinks(data) {
     data = data && typeof data === "object" ? data : {};
     ["title", "subtitle", "footer", "follow", "claim"].forEach(function (k) { data[k] = pair(data[k]); });
@@ -168,6 +193,7 @@
       ex.badge = pair(ex.badge);
       if (typeof ex.enabled !== "boolean") ex.enabled = ex.enabled !== false;
       if (ex.details && typeof ex.details === "object") {
+        var rawLinks = ex.details.links;
         ex.details = {
           enabled: ex.details.enabled === true,
           slug: ex.details.slug == null ? "" : String(ex.details.slug),
@@ -176,6 +202,8 @@
           expires: ex.details.expires == null ? "" : String(ex.details.expires),
           about: ex.details.about == null ? "" : String(ex.details.about)
         };
+        var normLinks = normalizeOfferLinks(rawLinks);
+        if (normLinks.length) ex.details.links = normLinks;
       } else {
         delete ex.details;
       }
@@ -610,6 +638,7 @@
       html += '<div>' + inputField("3. Bonusun verilmə müddəti (текст)", base + ".details.payout", det.payout || "", { placeholder: "например: 15 gün / 30 saat" }) + "</div>";
       html += '<div>' + inputField("4. Bitmə tarixi (дата)", base + ".details.expires", det.expires || "", { type: "date" }) + "</div>";
       html += '<div>' + textareaField("5. Haqqında (описание)", base + ".details.about", det.about || "", { rows: 5, placeholder: "Описание кампании, шаги и условия..." }) + "</div>";
+      html += offerLinksEditorHtml(det, base, i);
       html += '<div class="row-actions"><button type="button" class="btn btn-sm btn-danger" data-action="card-details-delete" data-index="' + i + '">Удалить страницу Ətraflı</button></div>';
       html += "</div>";
     } else {
@@ -617,6 +646,25 @@
     }
     html += "</div>";
     html += "</div>" + preview + "</div>";
+    return html;
+  }
+  function offerLinksEditorHtml(det, base, i) {
+    var links = Array.isArray(det.links) ? det.links : [];
+    var html = '<div class="offer-links-edit"><div class="editor-head"><strong>Ссылки (Linklər)</strong>' +
+      '<button type="button" class="btn btn-sm" data-action="offer-link-add" data-index="' + i + '">+ Добавить ссылку</button></div>' +
+      '<div class="offer-links-rows">';
+    links.forEach(function (lnk, li) {
+      lnk = lnk && typeof lnk === "object" ? lnk : {};
+      var urlErr = offerLinkUrlError(lnk.url);
+      html += '<div class="offer-link-row">' +
+        '<input type="text" data-path="' + base + ".details.links." + li + '.label" value="' + esc(lnk.label || "") + '" placeholder="Название (напр. Ətraflı video)" aria-label="Название ссылки">' +
+        '<div class="offer-link-url"><input type="url" data-path="' + base + ".details.links." + li + '.url" value="' + esc(lnk.url || "") + '" placeholder="https://..." aria-label="Адрес ссылки"' + (urlErr ? ' class="is-invalid"' : "") + '>' +
+        '<div class="field-error" data-offer-link-error="' + li + '">' + esc(urlErr) + "</div></div>" +
+        '<button type="button" class="btn btn-icon btn-danger" data-action="offer-link-delete" data-index="' + i + '" data-link="' + li + '" title="Удалить ссылку" aria-label="Удалить ссылку">×</button></div>';
+    });
+    html += "</div>";
+    if (!links.length) html += '<p class="hint">Если добавить ссылки, на странице «Ətraflı» появится блок «Linklər».</p>';
+    html += "</div>";
     return html;
   }
   function refreshCardPreview() {
@@ -975,6 +1023,13 @@
       else {
         refreshCardPreview();
         if (/\.(name|id)$/.test(path)) updateListNames();
+        if (/\.details\.links\.\d+\.url$/.test(path)) {
+          var li = Number(path.split(".")[4]);
+          var errEl = $('[data-offer-link-error="' + li + '"]');
+          var urlErr = offerLinkUrlError(el.value);
+          if (errEl) errEl.textContent = urlErr;
+          el.classList.toggle("is-invalid", !!urlErr);
+        }
         if (/\.details\.slug$/.test(path)) {
           var cur = state.links.exchanges[state.selectedCard];
           var slugClean = cur && cur.details ? cleanOfferSlug(cur.details.slug) : "";
@@ -1086,6 +1141,21 @@
         }
       }
       renderCards();
+    } else if (action === "offer-link-add") {
+      var addCard = list[i];
+      if (addCard && addCard.details && typeof addCard.details === "object") {
+        if (!Array.isArray(addCard.details.links)) addCard.details.links = [];
+        addCard.details.links.push({ label: "", url: "" });
+        renderCards();
+        var newLabel = $('[data-path="exchanges.' + i + '.details.links.' + (addCard.details.links.length - 1) + '.label"]');
+        if (newLabel) newLabel.focus();
+      }
+    } else if (action === "offer-link-delete") {
+      var delCard = list[i];
+      if (delCard && delCard.details && Array.isArray(delCard.details.links)) {
+        delCard.details.links.splice(Number(btn.getAttribute("data-link")), 1);
+        renderCards();
+      }
     } else if (action === "card-details-delete") {
       delete list[i].details;
       renderCards();
@@ -1280,6 +1350,16 @@
         var dErr = detailsSlugError(ex, i);
         if (dErr) errors.push(label + " (Ətraflı): " + dErr);
       }
+      if (ex.details && Array.isArray(ex.details.links)) {
+        ex.details.links.forEach(function (lnk, li) {
+          if (!lnk || typeof lnk !== "object") return;
+          var lUrl = String(lnk.url || "").trim();
+          var lLabel = String(lnk.label || "").trim();
+          if (!lUrl && !lLabel) return;
+          if (!lUrl) errors.push(label + " (Ətraflı, ссылка " + (li + 1) + "): укажите адрес ссылки.");
+          else if (!safeUrl(lUrl)) errors.push(label + " (Ətraflı, ссылка " + (li + 1) + "): адрес должен начинаться с https:// или http://");
+        });
+      }
     });
     state.links.socials.forEach(function (s, i) {
       if (!safeUrl(s.url)) errors.push("Соцсеть " + (i + 1) + ": ссылка должна начинаться с https://");
@@ -1317,7 +1397,8 @@
       if (ex.details && typeof ex.details === "object") {
         var d = ex.details;
         var normSlug = rawOfferSlug(d.slug);
-        if (!d.enabled && !normSlug && !String(d.amount || "").trim() && !String(d.payout || "").trim() && !String(d.expires || "").trim() && !String(d.about || "").trim()) {
+        var savedLinks = cleanOfferLinks(d.links);
+        if (!d.enabled && !normSlug && !String(d.amount || "").trim() && !String(d.payout || "").trim() && !String(d.expires || "").trim() && !String(d.about || "").trim() && !savedLinks.length) {
           delete ex.details;
         } else {
           ex.details = {
@@ -1328,6 +1409,7 @@
             expires: String(d.expires || "").trim(),
             about: String(d.about || "").trim()
           };
+          if (savedLinks.length) ex.details.links = savedLinks;
         }
       }
     });

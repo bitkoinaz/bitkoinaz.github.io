@@ -557,3 +557,27 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: rgba(12
 @media (max-width: 640px) {
   .yt-autofill-row { flex-direction: column; }
 }
+
+/* Ətraflı: Ссылки (Linklər) editor */
+.offer-links-edit {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.02);
+}
+.offer-links-rows { display: grid; gap: 8px; }
+.offer-links-rows:empty { display: none; }
+.offer-link-row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) auto;
+  gap: 8px;
+  align-items: start;
+}
+.offer-link-url { display: grid; gap: 2px; min-width: 0; }
+.offer-link-row input.is-invalid { border-color: rgba(225, 29, 46, 0.7); }
+@media (max-width: 640px) {
+  .offer-link-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .offer-link-row > input { grid-column: 1 / -1; }
+}
