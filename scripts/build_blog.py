@@ -189,12 +189,15 @@ def page_shell(
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#0d1117">
+  <meta name="theme-color" content="#05070b">
   <meta name="description" content="{esc(description)}">
   <meta name="robots" content="index,follow">
   <title>{esc(title)}</title>
   <link rel="canonical" href="{esc(canonical)}">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d1117'/%3E%3Cpath fill='%230ecb81' d='M16 5.2l1.2 2.4 2.6.4-1.9 1.8.5 2.6L16 11.2 13.6 12.4l.5-2.6-1.9-1.8 2.6-.4L16 5.2zM8 16.5h16v2H8zm1 3.2h14v7.2a1.6 1.6 0 0 1-1.6 1.6H10.6A1.6 1.6 0 0 1 9 26.9V19.7zm6.2 0h1.6v8.8h-1.6z'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/site.css">
   <meta property="og:locale" content="az_AZ">
   <meta property="og:type" content="{esc(og_type)}">
@@ -213,7 +216,7 @@ def page_shell(
   </script>
 </head>
 <body class="page-blog">
-  <div class="bg-orbs" aria-hidden="true"></div>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
   <a class="skip" href="#content">Məzmuna keç</a>
   <header class="site-bar">
     <a class="site-name" href="/">BitkoinAz</a>
@@ -273,8 +276,9 @@ def render_index(posts: list[dict]) -> str:
                     post.get("youtube_title") or "",
                 ]
             )
+            featured = " featured-post" if not cards else ""
             cards.append(
-                f"""<a class="post-card reveal" href="{esc(href)}" data-topic="{esc(topic)}" data-search="{esc(search)}">
+                f"""<a class="post-card{featured} reveal tilt" href="{esc(href)}" data-topic="{esc(topic)}" data-search="{esc(search)}">
         <img src="{esc(post['thumbnail'])}" alt="{esc(post['thumbnail_alt'])}" width="1280" height="720">
         <div class="post-copy">
           <p class="meta"><span class="chip">{esc(TOPICS.get(topic, ''))}</span> <time datetime="{esc(post['date'])}">{esc(format_az_date(post['date']))}</time> · {esc(post.get('duration_label') or '')}</p>
@@ -308,10 +312,10 @@ def render_index(posts: list[dict]) -> str:
 
     body = f"""<main id="content" class="shell">
     {crumbs([("Ana səhifə", "/"), ("Blog", None)])}
-    <section class="hero-panel reveal">
-      <p class="eyebrow">BitkoinAz bloqu</p>
-      <h1>Kriptovalyuta dərsləri Azərbaycan dilində</h1>
-      <p class="lead">Uzun videoların sadə izahı: Bitcoin, Binance, saxlama və təhlükəsizlik. Hər məqalədə videonun özü, əsas məqamlar və faydalı keçidlər var.</p>
+    <section class="blog-hero reveal">
+      <p class="kicker">BitkoinAz bloqu</p>
+      <h1>Kriptovalyuta dərsləri</h1>
+      <p class="lead">Uzun videoların sadə izahı: Bitcoin, Binance, saxlama və təhlükəsizlik.</p>
     </section>
     {filters}
     {listing}
@@ -384,7 +388,7 @@ def render_post(post: dict, posts_by_slug: dict[str, dict]) -> str:
     for related_slug in post.get("related") or []:
         related_post = posts_by_slug[related_slug]
         related_items.append(
-            f'<a class="related-card" href="/blog/{esc(related_slug)}/"><span>{esc(TOPICS.get(related_post.get("topic") or "", ""))}</span><strong>{esc(related_post["title"])}</strong></a>'
+            f'<a class="related-card tilt" href="/blog/{esc(related_slug)}/"><span>{esc(TOPICS.get(related_post.get("topic") or "", ""))}</span><strong>{esc(related_post["title"])}</strong></a>'
         )
     if related_items:
         related_html = (
@@ -396,7 +400,7 @@ def render_post(post: dict, posts_by_slug: dict[str, dict]) -> str:
     body = f"""<div class="read-progress" aria-hidden="true"><span id="read-progress-bar"></span></div>
   <main id="content" class="shell article-shell">
     {crumbs([("Ana səhifə", "/"), ("Blog", "/blog/"), (post["title"], None)])}
-    <article class="article-card reveal">
+    <article class="article-card article-hero reveal">
       <p class="meta"><span class="chip">{esc(TOPICS.get(post.get("topic") or "", ""))}</span> <time datetime="{esc(post['date'])}">{esc(format_az_date(post['date']))}</time> · BitkoinAz · {esc(post.get('duration_label') or '')}</p>
       <h1>{esc(post['title'])}</h1>
       {summary_html}
