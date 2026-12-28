@@ -46,6 +46,36 @@
     return String(text || "").toLowerCase().replace(/[əıöüşçğİ]/g, function (c) { return map[c] || c; })
       .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   }
+  var RESERVED_SLUGS = {
+    admin: true, blog: true, assets: true, icons: true, scripts: true,
+    ".github": true, ".git": true, index: true,
+    "robots.txt": true, "sitemap.xml": true,
+    "favicon.ico": true, "favicon.png": true, "apple-touch-icon.png": true
+  };
+  function rawOfferSlug(raw) {
+    return String(raw || "").trim().replace(/^\/+|\/+$/g, "").toLowerCase();
+  }
+  function cleanOfferSlug(raw) {
+    var s = rawOfferSlug(raw);
+    if (!s || !/^[a-z0-9_-]+$/.test(s) || RESERVED_SLUGS[s]) return "";
+    return s;
+  }
+  function detailsSlugError(ex, index) {
+    if (!ex || !ex.details || !ex.details.enabled) return "";
+    var raw = rawOfferSlug(ex.details.slug);
+    if (!raw) return "Укажите ссылку страницы (например, /15bonus).";
+    if (!/^[a-z0-9_-]+$/.test(raw)) return "Допустимы только латинские буквы, цифры, дефис (-) и подчёркивание (_).";
+    if (RESERVED_SLUGS[raw]) return "Адрес «/" + raw + "» зарезервирован. Выберите другое название.";
+    var list = (state.links && state.links.exchanges) || [];
+    for (var j = 0; j < list.length; j++) {
+      if (j === index) continue;
+      var other = list[j];
+      if (other && other.details && other.details.enabled && rawOfferSlug(other.details.slug) === raw) {
+        return "Адрес «/" + raw + "» уже занят карточкой «" + (other.name || (j + 1)) + "».";
+      }
+    }
+    return "";
+  }
   function safeUrl(url) {
     var raw = String(url || "").trim();
     try {
@@ -137,6 +167,18 @@
       ex.highlight = pair(ex.highlight);
       ex.badge = pair(ex.badge);
       if (typeof ex.enabled !== "boolean") ex.enabled = ex.enabled !== false;
+      if (ex.details && typeof ex.details === "object") {
+        ex.details = {
+          enabled: ex.details.enabled === true,
+          slug: ex.details.slug == null ? "" : String(ex.details.slug),
+          amount: ex.details.amount == null ? "" : String(ex.details.amount),
+          payout: ex.details.payout == null ? "" : String(ex.details.payout),
+          expires: ex.details.expires == null ? "" : String(ex.details.expires),
+          about: ex.details.about == null ? "" : String(ex.details.about)
+        };
+      } else {
+        delete ex.details;
+      }
     });
     if (!Array.isArray(data.socials)) data.socials = [];
     data.socials.forEach(function (s) { s.name = pair(s.name); });
@@ -438,7 +480,12 @@
     html += "</div>";
     html += '<div class="offer-body"><div class="name-line"><h3>' + esc(name) + "</h3>" + (badge ? '<span class="chip">' + esc(badge) + "</span>" : "") + "</div>";
     html += '<p class="bonus">' + bonusHtml(t(item.bonus, lang), highlight) + "</p>";
-    html += '<span class="claim claim-lg">' + esc(claim || (lang === "az" ? "Al" : "Claim")) + " ›</span>";
+    var hasDetails = !!(item.details && item.details.enabled && cleanOfferSlug(item.details.slug));
+    if (hasDetails) {
+      html += '<div class="offer-actions"><span class="claim claim-lg">' + esc(claim || (lang === "az" ? "Al" : "Claim")) + ' ›</span><span class="details-btn">Ətraflı</span></div>';
+    } else {
+      html += '<span class="claim claim-lg">' + esc(claim || (lang === "az" ? "Al" : "Claim")) + " ›</span>";
+    }
     return html + "</div></article></div>";
   }
 
@@ -502,6 +549,32 @@
     html += '<div class="subcard"><div class="grid-2" style="align-items:end">' + inputField("Путь к логотипу", base + ".icon", ex.icon || "", { placeholder: "icons/binance.svg" }) +
       '<label class="field"><span>Загрузить новый логотип (PNG, SVG, WebP)</span><input type="file" accept=".png,.svg,.webp,image/png,image/svg+xml,image/webp" data-upload="card" data-index="' + i + '"></label></div>' +
       '<p class="hint">' + (state.demo ? "В демо-режиме картинка покажется только в предпросмотре." : "Картинка будет загружена в папку icons/ при сохранении.") + "</p></div>";
+    var det = ex.details && typeof ex.details === "object" ? ex.details : null;
+    var dEnabled = !!(det && det.enabled);
+    var dSlugClean = dEnabled ? cleanOfferSlug(det.slug) : "";
+    var dSlugErr = dEnabled ? detailsSlugError(ex, i) : "";
+    html += '<div class="subcard etrafli-box">';
+    html += '<div class="etrafli-head"><strong>Отдельная страница бонуса</strong>' +
+      '<button type="button" class="btn btn-sm etrafli-toggle' + (dEnabled ? " is-on" : "") + '" data-action="card-details-toggle" data-index="' + i + '">' +
+      (dEnabled ? "✓ Ətraflı (отдельная страница)" : "+ Ətraflı (отдельная страница)") + "</button></div>";
+    if (dEnabled) {
+      html += '<div class="etrafli-preview-url" id="etrafli-url-hint">' +
+        (dSlugClean ? 'Предпросмотр: <a href="https://bitkoinaz.github.io/' + esc(dSlugClean) + '/" target="_blank" rel="noopener">https://bitkoinaz.github.io/' + esc(dSlugClean) + "</a>" : "") +
+        "</div>";
+      html += '<div class="etrafli-fields">';
+      html += '<div>' + inputField("1. Ссылка страницы", base + ".details.slug", det.slug || "", { placeholder: "/15bonus" }) +
+        '<p class="hint">Откроется по адресу bitkoinaz.github.io/' + esc(dSlugClean || "15bonus") + ', на самой странице не показывается</p>' +
+        '<div class="field-error" id="etrafli-slug-error">' + esc(dSlugErr) + "</div></div>";
+      html += '<div>' + inputField("2. Bonus miqdarı (текст)", base + ".details.amount", det.amount || "", { placeholder: "например: 5 USDT или 15%" }) + "</div>";
+      html += '<div>' + inputField("3. Bonusun verilmə müddəti (текст)", base + ".details.payout", det.payout || "", { placeholder: "например: 15 gün / 30 saat" }) + "</div>";
+      html += '<div>' + inputField("4. Bitmə tarixi (дата)", base + ".details.expires", det.expires || "", { type: "date" }) + "</div>";
+      html += '<div>' + textareaField("5. Haqqında (описание)", base + ".details.about", det.about || "", { rows: 5, placeholder: "Описание кампании, шаги и условия..." }) + "</div>";
+      html += '<div class="row-actions"><button type="button" class="btn btn-sm btn-danger" data-action="card-details-delete" data-index="' + i + '">Удалить страницу Ətraflı</button></div>';
+      html += "</div>";
+    } else {
+      html += '<p class="hint">Если включить, рядом с кнопкой «Al» появится кнопка «Ətraflı» и создастся отдельная страница с описанием бонуса.</p>';
+    }
+    html += "</div>";
     html += "</div>" + preview + "</div>";
     return html;
   }
@@ -717,6 +790,18 @@
       else {
         refreshCardPreview();
         if (/\.(name|id)$/.test(path)) updateListNames();
+        if (/\.details\.slug$/.test(path)) {
+          var cur = state.links.exchanges[state.selectedCard];
+          var slugClean = cur && cur.details ? cleanOfferSlug(cur.details.slug) : "";
+          var urlHint = $("#etrafli-url-hint");
+          if (urlHint) {
+            urlHint.innerHTML = slugClean
+              ? 'Предпросмотр: <a href="https://bitkoinaz.github.io/' + esc(slugClean) + '/" target="_blank" rel="noopener">https://bitkoinaz.github.io/' + esc(slugClean) + "</a>"
+              : "";
+          }
+          var errBox = $("#etrafli-slug-error");
+          if (errBox) errBox.textContent = cur ? detailsSlugError(cur, state.selectedCard) : "";
+        }
       }
     } else if (path.indexOf("settings.") === 0) {
       refreshAppearancePreview();
@@ -803,6 +888,21 @@
       var ni = move(list, i, action === "card-up" ? -1 : 1);
       if (state.selectedCard === i) state.selectedCard = ni; else if (state.selectedCard === ni) state.selectedCard = i;
       renderCards();
+    } else if (action === "card-details-toggle") {
+      var curCard = list[i];
+      if (curCard.details && curCard.details.enabled) {
+        curCard.details.enabled = false;
+      } else {
+        if (!curCard.details || typeof curCard.details !== "object") {
+          curCard.details = { enabled: true, slug: "", amount: "", payout: "", expires: "", about: "" };
+        } else {
+          curCard.details.enabled = true;
+        }
+      }
+      renderCards();
+    } else if (action === "card-details-delete") {
+      delete list[i].details;
+      renderCards();
     } else if (action === "card-feature") {
       state.links.featured = list[i].id || slugify(list[i].name);
       renderCards();
@@ -874,6 +974,10 @@
       else if (ids[id]) errors.push(label + ": код «" + id + "» уже используется другой карточкой.");
       ids[id] = true;
       if (ex.icon && !safeIcon(ex.icon)) errors.push(label + ": путь к логотипу должен быть вида icons/name.png");
+      if (ex.details && ex.details.enabled) {
+        var dErr = detailsSlugError(ex, i);
+        if (dErr) errors.push(label + " (Ətraflı): " + dErr);
+      }
     });
     state.links.socials.forEach(function (s, i) {
       if (!safeUrl(s.url)) errors.push("Соцсеть " + (i + 1) + ": ссылка должна начинаться с https://");
@@ -908,6 +1012,22 @@
     // Keep badge as empty string when both languages are empty, matching the original file style.
     out.exchanges.forEach(function (ex) {
       if (ex.badge && typeof ex.badge === "object" && !ex.badge.az && !ex.badge.en) ex.badge = "";
+      if (ex.details && typeof ex.details === "object") {
+        var d = ex.details;
+        var normSlug = rawOfferSlug(d.slug);
+        if (!d.enabled && !normSlug && !String(d.amount || "").trim() && !String(d.payout || "").trim() && !String(d.expires || "").trim() && !String(d.about || "").trim()) {
+          delete ex.details;
+        } else {
+          ex.details = {
+            enabled: d.enabled === true,
+            slug: normSlug,
+            amount: String(d.amount || "").trim(),
+            payout: String(d.payout || "").trim(),
+            expires: String(d.expires || "").trim(),
+            about: String(d.about || "").trim()
+          };
+        }
+      }
     });
     return out;
   }
@@ -920,6 +1040,7 @@
     state.saving = true;
     updateSaveState();
     setStatus("#save-status", "Проверяю доступ и сохраняю...", "info");
+    var savedLinks = false;
     var savedPosts = false;
     checkRepoAccess().then(function (ok) {
       if (!ok) throw new Error("У ключа больше нет права записи в репозиторий.");
@@ -937,7 +1058,7 @@
           if (state.linksSha && sha && sha !== state.linksSha) throw new Error("links.json изменился на GitHub после загрузки. Нажмите «Загрузить заново» и повторите правку.");
           if (!linksDirty()) return null;
           return writeFile("links.json", utf8ToBase64(serialize(cleanForSave(state.links))), sha, "Admin: update links.json");
-        }).then(function (newSha) { if (newSha) state.linksSha = newSha; });
+        }).then(function (newSha) { if (newSha) { state.linksSha = newSha; savedLinks = true; } });
       });
       chain = chain.then(function () {
         if (!postsDirty()) return null;
@@ -954,7 +1075,7 @@
       state.pendingIcons = [];
       state.saving = false;
       renderAll();
-      setStatus("#save-status", "Сохранено. Сайт обновится примерно через 1-2 минуты." + (savedPosts ? " Страницы блога пересоберёт GitHub автоматически." : ""), "ok");
+      setStatus("#save-status", "Сохранено. Сайт обновится примерно через 1-2 минуты." + (savedLinks ? " Если добавляли или меняли страницы Ətraflı, GitHub Actions соберёт их автоматически примерно за 1 минуту." : "") + (savedPosts ? " Страницы блога пересоберёт GitHub автоматически." : ""), "ok");
     }).catch(function (err) {
       state.saving = false;
       updateSaveState();

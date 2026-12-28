@@ -369,3 +369,85 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: rgba(12
   .editor-cols { grid-template-columns: 1fr; }
   .editor-preview .preview-card-wrap { max-width: 380px; }
 }
+
+/* Ətraflı dual button preview & editor form */
+.pv .offer-actions {
+  margin-top: auto;
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+.pv .offer-actions .claim-lg {
+  margin-top: 0;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.pv .details-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-family: Manrope, "Segoe UI", sans-serif;
+  font-weight: 800;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.etrafli-box {
+  display: grid;
+  gap: 12px;
+}
+.etrafli-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.etrafli-toggle {
+  border-radius: 999px;
+  padding: 0 16px;
+  min-height: 38px;
+  font-weight: 800;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+}
+.etrafli-toggle.is-on {
+  background: #19d38a;
+  color: #07140e;
+  border-color: #19d38a;
+}
+.etrafli-preview-url {
+  font-size: 13px;
+  color: var(--muted);
+}
+.etrafli-preview-url a {
+  color: #7dffc4;
+  text-decoration: none;
+  font-weight: 700;
+}
+.etrafli-preview-url a:hover {
+  text-decoration: underline;
+}
+.etrafli-fields {
+  display: grid;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.field-error {
+  color: #ff8a94;
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+.field-error:empty {
+  display: none;
+}
