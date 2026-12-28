@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build static blog pages and sitemap.xml from blog/posts.json.
+"""Build static blog pages, offer Ətraflı pages, and sitemap.xml.
 
 GitHub Pages serves the committed HTML as-is. Run this script after editing
 posts.json, then commit the generated files.
@@ -496,13 +496,320 @@ def render_post(post: dict, posts_by_slug: dict[str, dict]) -> str:
     )
 
 
-def write_sitemap(posts: list[dict]) -> None:
+
+LINKS_PATH = ROOT / "links.json"
+GENERATED_OFFERS_PATH = ROOT / "scripts" / "generated_offers.json"
+OFFER_SLUG_RE = re.compile(r"^[a-z0-9_-]+$")
+RESERVED_OFFER_SLUGS = {
+    "admin",
+    "blog",
+    "assets",
+    "icons",
+    "scripts",
+    ".github",
+    ".git",
+    "index",
+    "robots.txt",
+    "sitemap.xml",
+    "favicon.ico",
+    "favicon.png",
+    "apple-touch-icon.png",
+}
+NUMBERED_LINE_RE = re.compile(r"^\s*\d+[.)]\s+(.*)$")
+LANDING_DISCLAIMER = "Bonusları qeydiyyat və şərtlər yerinə yetirildikdən sonra birja ödəyir."
+
+
+def az_text(value: object) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        return value.strip()
+    if isinstance(value, dict):
+        for key in ("az", "en"):
+            chosen = value.get(key)
+            if chosen is not None and str(chosen).strip():
+                return str(chosen).strip()
+        return ""
+    return str(value).strip()
+
+
+def clean_offer_slug(raw: object) -> str:
+    slug = str(raw or "").strip().strip("/").lower()
+    if not slug or not OFFER_SLUG_RE.fullmatch(slug) or slug in RESERVED_OFFER_SLUGS:
+        return ""
+    return slug
+
+
+def load_links() -> dict:
+    if not LINKS_PATH.exists():
+        return {}
+    try:
+        data = json.loads(LINKS_PATH.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        die(f"links.json is not valid JSON: {exc}")
+    return data if isinstance(data, dict) else {}
+
+
+def active_offer_pages(links: dict) -> list[tuple[str, dict, dict]]:
+    pages: list[tuple[str, dict, dict]] = []
+    seen: dict[str, str] = {}
+    exchanges = links.get("exchanges")
+    if not isinstance(exchanges, list):
+        return pages
+    for item in exchanges:
+        if not isinstance(item, dict):
+            continue
+        if item.get("enabled") is False:
+            continue
+        details = item.get("details")
+        if not isinstance(details, dict) or details.get("enabled") is not True:
+            continue
+        raw = str(details.get("slug") or "").strip().strip("/").lower()
+        slug = clean_offer_slug(details.get("slug"))
+        if not slug:
+            if raw:
+                print(f"build_blog.py: skipped Ətraflı slug {raw!r} (invalid or reserved)", file=sys.stderr)
+            continue
+        name = az_text(item.get("name")) or str(item.get("id") or slug)
+        if slug in seen:
+            die(f"duplicate Ətraflı slug {slug!r} on {seen[slug]!r} and {name!r}")
+        seen[slug] = name
+        pages.append((slug, item, details))
+    return pages
+
+
+def offer_icon_src(icon: object) -> str:
+    path = str(icon or "").strip().lstrip("/")
+    if not path or ".." in path or not re.fullmatch(r"icons/[A-Za-z0-9._-]+", path):
+        return ""
+    return "/" + path
+
+
+def format_expiry(value: object) -> str:
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    try:
+        parsed = date.fromisoformat(text)
+    except ValueError:
+        return text
+    return f"{parsed.day:02d}.{parsed.month:02d}.{parsed.year:04d}"
+
+
+def about_html(text: str) -> str:
+    lines = str(text or "").replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    blocks: list[str] = []
+    paragraph: list[str] = []
+    items: list[str] = []
+
+    def flush_paragraph() -> None:
+        if paragraph:
+            blocks.append("<p>" + "<br>".join(esc(line) for line in paragraph) + "</p>")
+            paragraph.clear()
+
+    def flush_items() -> None:
+        if items:
+            blocks.append('<ol class="landing-list">' + "".join(f"<li>{esc(item)}</li>" for item in items) + "</ol>")
+            items.clear()
+
+    for line in lines:
+        stripped = line.strip()
+        if not stripped:
+            flush_paragraph()
+            flush_items()
+            continue
+        numbered = NUMBERED_LINE_RE.match(line)
+        if numbered:
+            flush_paragraph()
+            items.append(numbered.group(1).strip())
+        else:
+            flush_items()
+            paragraph.append(stripped)
+    flush_paragraph()
+    flush_items()
+    return "".join(blocks)
+
+
+def safe_http_url(url: object) -> str:
+    text = str(url or "").strip()
+    if text.startswith("https://") or text.startswith("http://"):
+        return text
+    return ""
+
+
+def render_offer_page(slug: str, item: dict, details: dict) -> str:
+    name = az_text(item.get("name")) or slug
+    amount = str(details.get("amount") or "").strip()
+    payout = str(details.get("payout") or "").strip()
+    expires = format_expiry(details.get("expires"))
+    about = str(details.get("about") or "").strip()
+    highlight = az_text(item.get("highlight"))
+    pill = amount or highlight
+    subtitle = az_text(item.get("bonus"))
+    canonical = f"{SITE}/{slug}/"
+    title_bit = amount or highlight
+    title = f"{name} - {title_bit} | BitkoinAz" if title_bit else f"{name} | BitkoinAz"
+    description = about.splitlines()[0].strip() if about else (subtitle or f"{name} bonusu")
+    if len(description) > 180:
+        description = description[:177].rstrip() + "..."
+    og_image = f"{SITE}/assets/og-preview.png"
+    icon = offer_icon_src(item.get("icon"))
+    letter = (name[:1] or "?").upper()
+    if icon:
+        logo = f'<img src="{esc(icon)}" alt="{esc(name)}" width="84" height="84">'
+    else:
+        logo = f"<span>{esc(letter)}</span>"
+    href = safe_http_url(item.get("url"))
+
+    metrics = []
+    if amount:
+        metrics.append(("Bonus miqdarı", amount))
+    if payout:
+        metrics.append(("Bonusun verilmə müddəti", payout))
+    if expires:
+        metrics.append(("Bitmə tarixi", expires))
+    metrics_html = ""
+    if metrics:
+        cards = "".join(
+            '<div class="landing-card landing-metric">'
+            f'<div class="landing-metric-label">{esc(label)}</div>'
+            f'<div class="landing-metric-value">{esc(value)}</div>'
+            "</div>"
+            for label, value in metrics
+        )
+        metrics_html = f'<div class="landing-metrics">{cards}</div>'
+
+    about_block = ""
+    if about:
+        about_block = f'<section class="landing-card landing-about"><h2>Haqqında</h2>{about_html(about)}</section>'
+
+    if href:
+        cta = (
+            f'<a class="landing-cta" href="{esc(href)}" target="_blank" rel="noopener noreferrer" '
+            f'data-goatcounter-click="click-{esc(slug)}-etrafli" data-goatcounter-title="{esc(name)}">Bonusu al ›</a>'
+        )
+    else:
+        cta = '<span class="landing-cta" aria-disabled="true">Bonusu al ›</span>'
+
+    pill_html = f'<span class="landing-pill">{esc(pill)}</span>' if pill else ""
+    subtitle_html = f'<p class="landing-subtitle">{esc(subtitle)}</p>' if subtitle else ""
+
+    return f"""<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#05070b">
+  <meta name="description" content="{esc(description)}">
+  <meta name="robots" content="index,follow">
+  <title>{esc(title)}</title>
+  <link rel="canonical" href="{esc(canonical)}">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/site.css">
+  <meta property="og:locale" content="az_AZ">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BitkoinAz">
+  <meta property="og:title" content="{esc(title)}">
+  <meta property="og:description" content="{esc(description)}">
+  <meta property="og:url" content="{esc(canonical)}">
+  <meta property="og:image" content="{esc(og_image)}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{esc(title)}">
+  <meta name="twitter:description" content="{esc(description)}">
+  <meta name="twitter:image" content="{esc(og_image)}">
+</head>
+<body class="page-landing">
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+  <a class="skip" href="#content">Məzmuna keç</a>
+  <header class="site-bar">
+    <a class="site-name" href="/">Bitkoin<span>Az</span></a>
+    <a class="site-back" href="/">← Bütün təkliflər</a>
+    <a class="blog-btn" href="/blog/">Blog</a>
+  </header>
+  <main class="landing-shell" id="content">
+    <section class="landing-card landing-hero">
+      <div class="landing-logo">{logo}</div>
+      <div class="landing-hero-body">
+        <div class="landing-title-row"><h1>{esc(name)}</h1>{pill_html}</div>
+        {subtitle_html}
+      </div>
+    </section>
+    {metrics_html}
+    {about_block}
+    {cta}
+    <p class="landing-disclaimer">{esc(LANDING_DISCLAIMER)}</p>
+  </main>
+  <script src="/assets/site.js" defer></script>
+  <script data-goatcounter="https://bitkoinaz.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
+"""
+
+
+def load_generated_offers() -> list[str]:
+    if not GENERATED_OFFERS_PATH.exists():
+        return []
+    try:
+        data = json.loads(GENERATED_OFFERS_PATH.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return []
+    if not isinstance(data, list):
+        return []
+    return [str(item) for item in data if isinstance(item, str)]
+
+
+def write_generated_offers(slugs: list[str]) -> None:
+    if not slugs and not GENERATED_OFFERS_PATH.exists():
+        return
+    GENERATED_OFFERS_PATH.write_text(json.dumps(slugs, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def cleanup_offer_pages(previous: list[str], current: list[str]) -> None:
+    keep = set(current)
+    for slug in previous:
+        if slug in keep:
+            continue
+        if not OFFER_SLUG_RE.fullmatch(slug) or slug in RESERVED_OFFER_SLUGS:
+            continue
+        folder = ROOT / slug
+        if not folder.is_dir() or folder.resolve().parent != ROOT.resolve():
+            continue
+        index = folder / "index.html"
+        if index.exists():
+            index.unlink()
+        try:
+            folder.rmdir()
+        except OSError:
+            pass
+
+
+def build_offer_pages() -> list[str]:
+    pages = active_offer_pages(load_links())
+    current = [slug for slug, _item, _details in pages]
+    previous = load_generated_offers()
+    for slug, item, details in pages:
+        folder = ROOT / slug
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "index.html").write_text(render_offer_page(slug, item, details), encoding="utf-8")
+    cleanup_offer_pages(previous, current)
+    write_generated_offers(current)
+    return current
+
+def write_sitemap(posts: list[dict], offer_slugs: list[str] | None = None) -> None:
     urls = [
         (f"{SITE}/", "weekly", "1.0"),
         (f"{SITE}/blog/", "weekly", "0.8"),
     ]
     for post in posts:
         urls.append((f"{SITE}/blog/{post['slug']}/", "monthly", "0.7"))
+    for slug in offer_slugs or []:
+        urls.append((f"{SITE}/{slug}/", "weekly", "0.6"))
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
@@ -553,9 +860,11 @@ def main() -> None:
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "index.html").write_text(render_post(post, posts_by_slug), encoding="utf-8")
     cleanup_removed(posts)
-    write_sitemap(posts)
+    offer_slugs = build_offer_pages()
+    write_sitemap(posts, offer_slugs)
     suffix = f", skipped {hidden_count} hidden" if hidden_count else ""
-    print(f"Wrote blog index, {len(posts)} article(s), and sitemap.xml{suffix}")
+    offer_note = f", {len(offer_slugs)} offer page(s)" if offer_slugs else ""
+    print(f"Wrote blog index, {len(posts)} article(s), and sitemap.xml{suffix}{offer_note}")
 
 
 if __name__ == "__main__":
