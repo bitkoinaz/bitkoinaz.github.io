@@ -637,11 +637,53 @@ def safe_http_url(url: object) -> str:
     return ""
 
 
+COUNTDOWN_SCRIPT = r"""  <script>
+    (function () {
+      var CLOCK = '<svg class="offer-countdown-icon" width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.4v3.9l2.6 1.7"/></svg>';
+      function state(expires) {
+        var raw = String(expires || "").trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
+        var parts = raw.split("-").map(Number);
+        var y = parts[0], m = parts[1], d = parts[2];
+        var exp = new Date(y, m - 1, d);
+        if (exp.getFullYear() !== y || exp.getMonth() !== m - 1 || exp.getDate() !== d) return null;
+        var now = new Date();
+        var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        return Math.round((exp - today) / 86400000);
+      }
+      document.querySelectorAll("[data-expires]").forEach(function (el) {
+        var diff = state(el.getAttribute("data-expires"));
+        if (diff == null) return;
+        var text;
+        var cls = "offer-countdown landing-countdown";
+        if (diff > 3) text = diff + " gün qaldı";
+        else if (diff >= 1) { text = "Son " + diff + " gün"; cls += " is-urgent"; }
+        else if (diff === 0) { text = "Son gün"; cls += " is-urgent"; }
+        else { text = "Bitib"; cls += " is-expired"; }
+        el.className = cls;
+        el.innerHTML = CLOCK + "<span>" + text + "</span>";
+        var metric = el.closest(".landing-metric");
+        if (metric) {
+          metric.classList.toggle("is-urgent", diff >= 0 && diff <= 3);
+          metric.classList.toggle("is-expired", diff < 0);
+        }
+      });
+    })();
+  </script>
+"""
+
 def render_offer_page(slug: str, item: dict, details: dict) -> str:
     name = az_text(item.get("name")) or slug
     amount = str(details.get("amount") or "").strip()
     payout = str(details.get("payout") or "").strip()
-    expires = format_expiry(details.get("expires"))
+    expires_raw = str(details.get("expires") or "").strip()
+    expires = format_expiry(expires_raw)
+    expires_iso = expires_raw if re.fullmatch(r"\d{4}-\d{2}-\d{2}", expires_raw) else ""
+    if expires_iso:
+        try:
+            date.fromisoformat(expires_iso)
+        except ValueError:
+            expires_iso = ""
     about = str(details.get("about") or "").strip()
     highlight = az_text(item.get("highlight"))
     pill = amount or highlight
@@ -663,19 +705,23 @@ def render_offer_page(slug: str, item: dict, details: dict) -> str:
 
     metrics = []
     if amount:
-        metrics.append(("Bonus miqdarı", amount))
+        metrics.append(("Bonus miqdarı", amount, ""))
     if payout:
-        metrics.append(("Bonusun verilmə müddəti", payout))
+        metrics.append(("Bonusun verilmə müddəti", payout, ""))
     if expires:
-        metrics.append(("Bitmə tarixi", expires))
+        countdown = ""
+        if expires_iso:
+            countdown = f'<span class="offer-countdown landing-countdown" data-expires="{esc(expires_iso)}"></span>'
+        metrics.append(("Bitmə tarixi", expires, countdown))
     metrics_html = ""
     if metrics:
         cards = "".join(
             '<div class="landing-card landing-metric">'
             f'<div class="landing-metric-label">{esc(label)}</div>'
             f'<div class="landing-metric-value">{esc(value)}</div>'
+            f"{extra}"
             "</div>"
-            for label, value in metrics
+            for label, value, extra in metrics
         )
         metrics_html = f'<div class="landing-metrics">{cards}</div>'
 
@@ -693,6 +739,7 @@ def render_offer_page(slug: str, item: dict, details: dict) -> str:
 
     pill_html = f'<span class="landing-pill">{esc(pill)}</span>' if pill else ""
     subtitle_html = f'<p class="landing-subtitle">{esc(subtitle)}</p>' if subtitle else ""
+    countdown_script = COUNTDOWN_SCRIPT if expires_iso else ""
 
     return f"""<!DOCTYPE html>
 <html lang="az">
@@ -746,6 +793,7 @@ def render_offer_page(slug: str, item: dict, details: dict) -> str:
     <p class="landing-disclaimer">{esc(LANDING_DISCLAIMER)}</p>
   </main>
   <script src="/assets/site.js" defer></script>
+{countdown_script}
   <script data-goatcounter="https://bitkoinaz.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
