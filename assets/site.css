@@ -681,6 +681,58 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 }
 .offer-card:nth-child(2n) .logo { animation-delay: -1.6s; }
 .offer-card:nth-child(3n) .logo { animation-delay: -3.1s; }
+
+.offer-visual-right {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: 62%;
+}
+.offer-visual-right .offer-highlight {
+  max-width: 100%;
+}
+.offer-countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: Manrope, "Segoe UI", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  background: rgba(25, 211, 138, 0.12);
+  border: 1px solid rgba(125, 255, 196, 0.28);
+  color: #8ff5c8;
+}
+.offer-countdown svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+.offer-countdown.is-urgent {
+  background: rgba(255, 168, 38, 0.16);
+  border-color: rgba(255, 168, 38, 0.48);
+  color: #ffc25c;
+}
+.offer-countdown.is-expired {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: var(--muted);
+}
+.landing-metric.is-urgent {
+  border-color: rgba(255, 168, 38, 0.42);
+}
+.landing-countdown {
+  margin-top: 12px;
+}
+.landing-countdown:empty {
+  display: none;
+}
+
 .offer-highlight {
   position: relative;
   display: inline-flex;
