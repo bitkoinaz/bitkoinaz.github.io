@@ -38,6 +38,38 @@
       "enabled": true
     },
     {
+      "id": "okx",
+      "name": "OKX",
+      "url": "https://okx.com/join/KRIPTOQRAF",
+      "bonus": {
+        "az": "Yüksək rebate faizi və xüsusi kampaniyalar",
+        "en": "High rebate rate and exclusive campaigns"
+      },
+      "highlight": {
+        "az": "Yüksək rebate faizi",
+        "en": "High rebate rate"
+      },
+      "badge": "",
+      "icon": "icons/okx.svg",
+      "enabled": true
+    },
+    {
+      "id": "bitget",
+      "name": "Bitget",
+      "url": "https://partner.bitget.com/bg/bitkoinaz",
+      "bonus": {
+        "az": "Yüksək rebate faizi və xüsusi kampaniyalar",
+        "en": "High rebate rate and exclusive campaigns"
+      },
+      "highlight": {
+        "az": "Yüksək rebate faizi",
+        "en": "High rebate rate"
+      },
+      "badge": "",
+      "icon": "icons/bitget.png",
+      "enabled": true
+    },
+    {
       "id": "bybit",
       "name": "Bybit",
       "url": "https://partner.bybit.com/b/bitkoin",
@@ -84,38 +116,6 @@
       "badge": "",
       "icon": "icons/mexc.svg",
       "enabled": false
-    },
-    {
-      "id": "bitget",
-      "name": "Bitget",
-      "url": "https://partner.bitget.com/bg/bitkoinaz",
-      "bonus": {
-        "az": "Yüksək rebate faizi və xüsusi kampaniyalar",
-        "en": "High rebate rate and exclusive campaigns"
-      },
-      "highlight": {
-        "az": "Yüksək rebate faizi",
-        "en": "High rebate rate"
-      },
-      "badge": "",
-      "icon": "icons/bitget.png",
-      "enabled": true
-    },
-    {
-      "id": "okx",
-      "name": "OKX",
-      "url": "https://okx.com/join/KRIPTOQRAF",
-      "bonus": {
-        "az": "Yüksək rebate faizi və xüsusi kampaniyalar",
-        "en": "High rebate rate and exclusive campaigns"
-      },
-      "highlight": {
-        "az": "Yüksək rebate faizi",
-        "en": "High rebate rate"
-      },
-      "badge": "",
-      "icon": "icons/okx.svg",
-      "enabled": true
     }
   ],
   "socials": [
