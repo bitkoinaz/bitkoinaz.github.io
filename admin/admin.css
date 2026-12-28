@@ -494,3 +494,66 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: rgba(12
 .field-error:empty {
   display: none;
 }
+
+/* Blog editor: YouTube autofill, timecode import, technical fields */
+.yt-autofill {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(25, 211, 138, 0.4);
+  background: rgba(25, 211, 138, 0.07);
+}
+.yt-autofill .field { margin-top: 0; }
+.yt-autofill-row { display: flex; gap: 10px; align-items: stretch; }
+.yt-autofill-row input { flex: 1 1 auto; min-width: 0; }
+.yt-autofill-row .btn { flex: none; white-space: nowrap; }
+.yt-status { margin: 8px 0 0; font-size: 13px; font-weight: 700; color: var(--muted); }
+.yt-status:empty { display: none; }
+.yt-status.is-ok { color: #7dffc4; }
+.yt-status.is-warn { color: var(--gold-2); }
+.yt-status.is-error { color: #ff8a94; }
+.timecode-import {
+  margin: 10px 0 12px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px dashed var(--line-2);
+  background: rgba(255, 255, 255, 0.02);
+}
+.timecode-import .field { margin-top: 0; }
+.timecode-import-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.timecode-import-actions .yt-status { margin: 0; }
+.tech-fields {
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel-2);
+}
+.tech-fields > summary {
+  cursor: pointer;
+  padding: 14px 16px;
+  font-weight: 800;
+  color: var(--muted);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tech-fields > summary::-webkit-details-marker { display: none; }
+.tech-fields > summary::before {
+  content: "+";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+  font-weight: 800;
+}
+.tech-fields[open] > summary::before { content: "-"; }
+.tech-fields[open] > summary { color: var(--text); border-bottom: 1px solid var(--line); }
+.tech-fields-body { padding: 4px 16px 16px; }
+.tech-fields-body .row-actions { margin-top: 12px; }
+@media (max-width: 640px) {
+  .yt-autofill-row { flex-direction: column; }
+}

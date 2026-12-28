@@ -658,6 +658,129 @@
     $("#panel-texts").innerHTML = html;
   }
 
+  // ---------- Blog: YouTube autofill helpers (keyless) ----------
+  var blogNotes = typeof WeakMap === "function" ? new WeakMap() : null;
+  function noteFor(p) {
+    if (!blogNotes || !p) return {};
+    var n = blogNotes.get(p);
+    if (!n) { n = { ytUrl: null, ytStatus: "", ytKind: "", paste: "", chapterStatus: "", chapterKind: "", slugAuto: false, techOpen: false }; blogNotes.set(p, n); }
+    return n;
+  }
+  function extractYouTubeId(input) {
+    var s = String(input || "").trim();
+    var res = { id: "", shorts: false };
+    if (!s) return res;
+    if (/^[A-Za-z0-9_-]{11}$/.test(s)) { res.id = s; return res; }
+    var m = s.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#\s]*&)?v=|(?:[^\s?#]*[?&]v=)|live\/|embed\/|shorts\/|v\/))([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/i);
+    if (!m) m = s.match(/[?&]v=([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/);
+    if (m) {
+      res.id = m[1];
+      res.shorts = /\/shorts\//i.test(s);
+    }
+    return res;
+  }
+  function slugifyAz(text) {
+    var map = {
+      "\u0259": "e", "\u018f": "e", "\u00f6": "o", "\u00d6": "o", "\u00fc": "u", "\u00dc": "u",
+      "\u011f": "g", "\u011e": "g", "\u015f": "s", "\u015e": "s", "\u00e7": "c", "\u00c7": "c",
+      "\u0131": "i", "\u0130": "i"
+    };
+    var cyr = {
+      "\u0430": "a", "\u0431": "b", "\u0432": "v", "\u0433": "g", "\u0434": "d", "\u0435": "e", "\u0451": "e", "\u0436": "zh",
+      "\u0437": "z", "\u0438": "i", "\u0439": "y", "\u043a": "k", "\u043b": "l", "\u043c": "m", "\u043d": "n", "\u043e": "o",
+      "\u043f": "p", "\u0440": "r", "\u0441": "s", "\u0442": "t", "\u0443": "u", "\u0444": "f", "\u0445": "h", "\u0446": "ts",
+      "\u0447": "ch", "\u0448": "sh", "\u0449": "sch", "\u044a": "", "\u044b": "y", "\u044c": "", "\u044d": "e", "\u044e": "yu",
+      "\u044f": "ya", "\u0493": "g", "\u049b": "q", "\u04a3": "n", "\u04af": "u", "\u04bb": "h", "\u04d9": "e", "\u0456": "i"
+    };
+    var s = String(text || "").replace(/[\u0259\u018f\u00f6\u00d6\u00fc\u00dc\u011f\u011e\u015f\u015e\u00e7\u00c7\u0131\u0130]/g, function (c) { return map[c]; });
+    s = s.replace(/[\u0400-\u04ff]/g, function (c) {
+      var low = c.toLowerCase();
+      return cyr[low] != null ? cyr[low] : "";
+    });
+    s = s.toLowerCase();
+    if (s.normalize) s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    s = s.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    if (s.length > 60) {
+      s = s.slice(0, 60);
+      var cut = s.lastIndexOf("-");
+      if (cut >= 20) s = s.slice(0, cut);
+      s = s.replace(/-+$/g, "");
+    }
+    return s;
+  }
+  function durationToIso(text) {
+    var s = String(text || "").trim();
+    if (!s) return "";
+    if (/^PT(?:\d+H)?(?:\d+M)?(?:\d+S)?$/.test(s) && s !== "PT") return s;
+    var m = s.match(/^(\d{1,3}):([0-5]?\d)(?::([0-5]?\d))?$/);
+    if (!m) return "";
+    var h = 0, mi = 0, se = 0;
+    if (m[3] != null) { h = Number(m[1]); mi = Number(m[2]); se = Number(m[3]); }
+    else { mi = Number(m[1]); se = Number(m[2]); }
+    if (mi >= 60 && m[3] == null) return "";
+    var out = "PT";
+    if (h) out += h + "H";
+    if (mi) out += mi + "M";
+    if (se || out === "PT") out += se + "S";
+    return out;
+  }
+  function pad2(n) { n = String(Number(n)); return n.length < 2 ? "0" + n : n; }
+  function parseTimecodes(text) {
+    var out = [];
+    String(text || "").split(/\r?\n/).forEach(function (line) {
+      var m = line.match(/(?:^|[^\d:])(\d{1,2}:\d{2}(?::\d{2})?)(?![\d:])\s*(?:[\-\u2013\u2014|:]\s*)?(.*)$/);
+      if (!m) return;
+      var parts = m[1].split(":");
+      var time = parts.length === 3
+        ? (Number(parts[0]) > 0 ? Number(parts[0]) + ":" + pad2(parts[1]) + ":" + pad2(parts[2]) : pad2(parts[1]) + ":" + pad2(parts[2]))
+        : pad2(parts[0]) + ":" + pad2(parts[1]);
+      var label = String(m[2] || "").replace(/^[\]\)\-\u2013\u2014|:\s]+/, "").replace(/\s+$/, "").trim();
+      if (!label) return;
+      out.push({ time: time, label: label });
+    });
+    return out;
+  }
+  function todayLocal() {
+    var d = new Date();
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+  function isBlank(v) { return !String(v == null ? "" : v).trim(); }
+  function fillPostDates(p) {
+    if (isBlank(p.date)) p.date = todayLocal();
+    if (isBlank(p.updated)) p.updated = p.date;
+    if (isBlank(p.youtube_published)) p.youtube_published = p.date + "T12:00:00+04:00";
+  }
+  function applyTitleDefaults(p, fetchedTitle) {
+    var note = noteFor(p);
+    var title = String(p.title || fetchedTitle || "").trim();
+    if (!title) return;
+    if (isBlank(p.slug) || note.slugAuto) {
+      var sl = slugifyAz(title);
+      if (sl) { p.slug = sl; note.slugAuto = true; }
+    }
+    if (isBlank(p.seo_title)) p.seo_title = title + " | BitkoinAz";
+    if (isBlank(p.thumbnail_alt)) p.thumbnail_alt = title;
+  }
+  function fetchYouTubeTitle(id) {
+    var watch = "https://www.youtube.com/watch?v=" + encodeURIComponent(id);
+    function getJson(url) {
+      return fetch(url).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      }).then(function (j) {
+        if (!j || !j.title) throw new Error("no title");
+        return String(j.title);
+      });
+    }
+    return getJson("https://noembed.com/embed?url=" + encodeURIComponent(watch)).catch(function () {
+      return getJson("https://www.youtube.com/oembed?url=" + encodeURIComponent(watch) + "&format=json");
+    });
+  }
+  function syncFieldValue(path, value) {
+    var el = document.querySelector('[data-path="' + path + '"]');
+    if (el && document.activeElement !== el && el.value !== String(value == null ? "" : value)) el.value = value == null ? "" : value;
+  }
+
   // ---------- Blog tab ----------
   function linesToArray(text) {
     return String(text || "").split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
@@ -686,31 +809,38 @@
     var p = posts[i];
     if (!p) return '<p class="muted">Выберите статью слева или добавьте новую.</p>';
     var base = "posts." + i;
+    var note = noteFor(p);
+    var ytUrl = note.ytUrl != null ? note.ytUrl : (p.youtube_id ? "https://www.youtube.com/watch?v=" + p.youtube_id : "");
     var html = '<div class="editor-head"><h3>Статья: ' + esc(p.title || "Без названия") + '</h3><div class="row-actions">' +
       (p.slug ? '<a class="btn btn-sm" href="../blog/' + esc(p.slug) + '/" target="_blank" rel="noopener">Открыть на сайте</a>' : "") +
       '<button type="button" class="btn btn-sm btn-danger" data-action="post-delete" data-index="' + i + '">Удалить</button></div></div>';
+    // 1. visibility toggle
     html += '<div class="subcard"><label class="switch"><input type="checkbox" data-path="' + base + '.hidden" data-invert="1"' + (p.hidden === true ? "" : " checked") + '><span class="track"></span>' +
       '<span class="switch-text"><strong>Показывать статью на сайте</strong><span>Выключите, чтобы скрыть статью. Она останется здесь, и её можно будет снова включить.</span></span></label></div>';
-    html += '<div class="grid-2">' + inputField("Адрес статьи (slug, латиница и дефисы)", base + ".slug", p.slug || "", { placeholder: "kriptovalyuta-nedir" }) +
-      '<label class="field"><span>Тема</span><select data-path="' + base + '.topic">' + Object.keys(TOPICS).map(function (k) {
-        return '<option value="' + k + '"' + (p.topic === k ? " selected" : "") + ">" + esc(TOPICS[k]) + "</option>";
-      }).join("") + "</select></label></div>";
+    // 2. YouTube link + autofill
+    html += '<div class="yt-autofill"><label class="field yt-autofill-field"><span>Ссылка на YouTube видео</span>' +
+      '<div class="yt-autofill-row"><input type="text" id="yt-url-input" data-yt-url="1" data-index="' + i + '" value="' + esc(ytUrl) + '" placeholder="https://youtu.be/... или https://www.youtube.com/watch?v=..." autocomplete="off" spellcheck="false">' +
+      '<button type="button" class="btn btn-primary" data-action="yt-autofill" data-index="' + i + '">Подтянуть данные</button></div></label>' +
+      '<p class="yt-status' + (note.ytKind ? " is-" + note.ytKind : "") + '" id="yt-status">' + esc(note.ytStatus || "Вставьте ссылку и нажмите «Подтянуть данные»: ID, обложка, название, адрес статьи и SEO-поля заполнятся сами.") + "</p></div>";
+    // 3. title
     html += inputField("Заголовок статьи", base + ".title", p.title || "");
-    html += inputField("Заголовок для Google (seo_title)", base + ".seo_title", p.seo_title || "");
-    html += textareaField("Краткое описание (для Google и карточки статьи)", base + ".description", p.description || "", { rows: 3 });
-    html += '<div class="grid-3">' + inputField("Дата публикации", base + ".date", p.date || "", { type: "date" }) +
-      inputField("Дата обновления", base + ".updated", p.updated || "", { type: "date" }) +
-      inputField("Длительность видео", base + ".duration", p.duration || "", { placeholder: "PT4M12S" }) + "</div>";
-    html += '<div class="grid-3">' + inputField("ID видео на YouTube", base + ".youtube_id", p.youtube_id || "", { placeholder: "ZhBIEzSVmOk" }) +
-      inputField("Длительность на карточке", base + ".duration_label", p.duration_label || "", { placeholder: "4:12" }) +
-      inputField("Дата выхода видео на YouTube", base + ".youtube_published", p.youtube_published || "", { placeholder: "2026-12-27T15:30:09+00:00" }) + "</div>";
-    html += inputField("Название видео на YouTube", base + ".youtube_title", p.youtube_title || "");
-    html += '<div class="row-actions"><button type="button" class="btn btn-sm" data-action="fill-youtube" data-index="' + i + '">Подставить обложку и ссылку по ID видео</button></div>';
-    html += '<div class="grid-2">' + inputField("Обложка (ссылка на картинку)", base + ".thumbnail", p.thumbnail || "") +
-      inputField("Описание обложки (alt)", base + ".thumbnail_alt", p.thumbnail_alt || "") + "</div>";
+    // 4. topic + duration + date
+    html += '<div class="grid-3"><label class="field"><span>Тема</span><select data-path="' + base + '.topic">' + Object.keys(TOPICS).map(function (k) {
+        return '<option value="' + k + '"' + (p.topic === k ? " selected" : "") + ">" + esc(TOPICS[k]) + "</option>";
+      }).join("") + "</select></label>" +
+      inputField("Длительность (напр. 4:12)", base + ".duration_label", p.duration_label || "", { placeholder: "4:12" }) +
+      inputField("Дата публикации", base + ".date", p.date || "", { type: "date" }) + "</div>";
+    // 5-7. description, summary, learn
+    html += textareaField("Краткое описание (1-2 предложения для карточки и Google)", base + ".description", p.description || "", { rows: 3 });
     html += textareaField("Вступление (summary): один абзац на строку, от 2 до 4 абзацев", base + ".summary", (p.summary || []).join("\n"), { lines: true, rows: 5 });
     html += textareaField("Что узнает зритель (learn): один пункт на строку", base + ".learn", (p.learn || []).join("\n"), { lines: true, rows: 6 });
-    html += '<div class="subcard"><div class="editor-head"><h3>Главы видео</h3><button type="button" class="btn btn-sm" data-action="chapter-add" data-index="' + i + '">+ Добавить главу</button></div><div class="chapters-edit">';
+    // 8. timecode import + chapters
+    html += '<div class="subcard"><div class="editor-head"><h3>Главы видео</h3><button type="button" class="btn btn-sm" data-action="chapter-add" data-index="' + i + '">+ Добавить главу</button></div>' +
+      '<div class="timecode-import"><label class="field"><span>Быстрый импорт таймкодов из описания YouTube</span>' +
+      '<textarea data-chapter-paste="1" data-index="' + i + '" rows="3" placeholder="Вставь сюда описание с YouTube (например: 00:00 Giriş, 01:35 Qeydiyyat...)">' + esc(note.paste || "") + "</textarea></label>" +
+      '<div class="timecode-import-actions"><button type="button" class="btn btn-sm" data-action="chapter-import" data-index="' + i + '">Разобрать таймкоды</button>' +
+      '<span class="yt-status' + (note.chapterKind ? " is-" + note.chapterKind : "") + '" id="chapter-import-status">' + esc(note.chapterStatus || "") + "</span></div></div>" +
+      '<div class="chapters-edit">';
     (p.chapters || []).forEach(function (c, ci) {
       html += '<div class="chapter-row"><input type="text" data-path="' + base + ".chapters." + ci + '.time" value="' + esc(c.time || "") + '" placeholder="00:00">' +
         '<input type="text" data-path="' + base + ".chapters." + ci + '.label" value="' + esc(c.label || "") + '" placeholder="Название главы">' +
@@ -718,6 +848,7 @@
     });
     if (!(p.chapters || []).length) html += '<p class="hint">Глав нет. Это необязательно.</p>';
     html += "</div></div>";
+    // 9. conclusion
     html += textareaField("Заключение (conclusion)", base + ".conclusion", p.conclusion || "", { rows: 4 });
     html += '<div class="field"><span class="field-label">Похожие статьи</span><div class="related-list">';
     var others = posts.filter(function (o, oi) { return oi !== i && o.slug; });
@@ -727,6 +858,19 @@
     });
     if (!others.length) html += '<span class="hint">Других статей нет.</span>';
     html += "</div></div>";
+    // 10. technical and SEO fields
+    html += '<details class="tech-fields"' + (note.techOpen ? " open" : "") + '><summary>Технические и SEO-поля (заполняются автоматически)</summary><div class="tech-fields-body">';
+    html += '<div class="grid-2">' + inputField("Адрес статьи (slug, латиница и дефисы)", base + ".slug", p.slug || "", { placeholder: "kriptovalyuta-nedir" }) +
+      inputField("Заголовок для Google (seo_title)", base + ".seo_title", p.seo_title || "") + "</div>";
+    html += '<div class="grid-3">' + inputField("Дата обновления", base + ".updated", p.updated || "", { type: "date" }) +
+      inputField("Длительность видео (ISO)", base + ".duration", p.duration || "", { placeholder: "PT4M12S" }) +
+      inputField("Дата выхода видео на YouTube", base + ".youtube_published", p.youtube_published || "", { placeholder: "2026-12-27T12:00:00+04:00" }) + "</div>";
+    html += '<div class="grid-2">' + inputField("ID видео на YouTube", base + ".youtube_id", p.youtube_id || "", { placeholder: "ZhBIEzSVmOk" }) +
+      inputField("Название видео на YouTube", base + ".youtube_title", p.youtube_title || "") + "</div>";
+    html += '<div class="row-actions"><button type="button" class="btn btn-sm" data-action="fill-youtube" data-index="' + i + '">Подставить обложку по ID видео</button></div>';
+    html += '<div class="grid-2">' + inputField("Обложка (ссылка на картинку)", base + ".thumbnail", p.thumbnail || "") +
+      inputField("Описание обложки (alt)", base + ".thumbnail_alt", p.thumbnail_alt || "") + "</div>";
+    html += "</div></details>";
     return html;
   }
 
@@ -848,6 +992,7 @@
       refreshAppearancePreview();
     } else if (path.indexOf("posts.") === 0) {
       if (el.type === "checkbox") renderBlog();
+      else syncPostFields(path);
     }
     updateSaveState();
   }
@@ -992,6 +1137,64 @@
       p.thumbnail = "https://i.ytimg.com/vi/" + id + "/maxresdefault.jpg";
       if (!p.youtube_published) p.youtube_published = (p.date || new Date().toISOString().slice(0, 10)) + "T00:00:00+00:00";
       renderBlog();
+    } else if (action === "yt-autofill") {
+      var yp = posts[i];
+      if (!yp) return;
+      var ynote = noteFor(yp);
+      var urlInput = $("#yt-url-input");
+      var rawUrl = urlInput ? urlInput.value : (ynote.ytUrl || "");
+      ynote.ytUrl = rawUrl;
+      var parsed = extractYouTubeId(rawUrl);
+      if (!parsed.id) {
+        ynote.ytStatus = "Не удалось распознать ссылку. Вставьте ссылку вида https://youtu.be/... или https://www.youtube.com/watch?v=...";
+        ynote.ytKind = "error";
+        renderBlog();
+        return;
+      }
+      var vid = parsed.id;
+      yp.youtube_id = vid;
+      yp.thumbnail = "https://i.ytimg.com/vi/" + vid + "/maxresdefault.jpg";
+      fillPostDates(yp);
+      ynote.ytUrl = "https://www.youtube.com/watch?v=" + vid;
+      var shortsWarn = parsed.shorts ? " Внимание: это ссылка на Shorts, а блог BitkoinAz только для длинных видео." : "";
+      ynote.ytStatus = "ID и обложка подставлены, получаю название..." + shortsWarn;
+      ynote.ytKind = parsed.shorts ? "warn" : "";
+      renderBlog();
+      updateSaveState();
+      fetchYouTubeTitle(vid).then(function (fetchedTitle) {
+        yp.youtube_title = fetchedTitle;
+        if (isBlank(yp.title)) yp.title = fetchedTitle;
+        applyTitleDefaults(yp, fetchedTitle);
+        ynote.ytStatus = "Данные подтянуты: " + fetchedTitle + shortsWarn;
+        ynote.ytKind = parsed.shorts ? "warn" : "ok";
+        if (state.posts && state.posts.posts.indexOf(yp) !== -1 && state.selectedPost === state.posts.posts.indexOf(yp)) renderBlog();
+        updateSaveState();
+      }).catch(function () {
+        ynote.ytStatus = "ID и обложка подставлены; название можно ввести вручную." + shortsWarn;
+        ynote.ytKind = "warn";
+        if (state.posts && state.posts.posts.indexOf(yp) !== -1 && state.selectedPost === state.posts.posts.indexOf(yp)) renderBlog();
+        updateSaveState();
+      });
+    } else if (action === "chapter-import") {
+      var cp = posts[i];
+      if (!cp) return;
+      var cnote = noteFor(cp);
+      var pasteEl = $('#panel-blog textarea[data-chapter-paste]');
+      var pasteText = pasteEl ? pasteEl.value : (cnote.paste || "");
+      var found = parseTimecodes(pasteText);
+      if (!found.length) {
+        cnote.paste = pasteText;
+        cnote.chapterStatus = "Таймкоды не найдены";
+        cnote.chapterKind = "error";
+      } else {
+        var hadChapters = (cp.chapters || []).some(function (c) { return !isBlank(c.time) || !isBlank(c.label); });
+        cp.chapters = found;
+        cnote.paste = "";
+        cnote.chapterStatus = "Найдено глав: " + found.length + (hadChapters ? " (прежние главы заменены)" : "");
+        cnote.chapterKind = "ok";
+      }
+      renderBlog();
+      updateSaveState();
     } else if (action === "chapter-add") {
       posts[i].chapters.push({ time: "", label: "" });
       renderBlog();
@@ -1000,6 +1203,64 @@
       renderBlog();
     }
     updateSaveState();
+  }
+
+  function syncPostFields(path) {
+    var m = path.match(/^posts\.(\d+)\.([a-z_]+)$/);
+    if (!m || !state.posts) return;
+    var idx = Number(m[1]);
+    var key = m[2];
+    var p = state.posts.posts[idx];
+    if (!p) return;
+    var base = "posts." + idx;
+    if (key === "title") {
+      applyTitleDefaults(p, "");
+      syncFieldValue(base + ".slug", p.slug || "");
+      syncFieldValue(base + ".seo_title", p.seo_title || "");
+      syncFieldValue(base + ".thumbnail_alt", p.thumbnail_alt || "");
+      var item = $('#panel-blog .list-item[data-index="' + idx + '"] .list-name');
+      if (item) item.textContent = p.title || "Без названия";
+      var head = $("#panel-blog .editor > .editor-head h3");
+      if (head) head.textContent = "Статья: " + (p.title || "Без названия");
+    } else if (key === "slug") {
+      noteFor(p).slugAuto = false;
+    } else if (key === "duration_label") {
+      var iso = durationToIso(p.duration_label);
+      if (iso) p.duration = iso;
+      else if (isBlank(p.duration_label)) p.duration = "";
+      syncFieldValue(base + ".duration", p.duration || "");
+    } else if (key === "date") {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(p.date || ""))) {
+        if (isBlank(p.updated)) p.updated = p.date;
+        if (isBlank(p.youtube_published)) p.youtube_published = p.date + "T12:00:00+04:00";
+        syncFieldValue(base + ".updated", p.updated || "");
+        syncFieldValue(base + ".youtube_published", p.youtube_published || "");
+      }
+    } else if (key === "youtube_id") {
+      var note = noteFor(p);
+      if (note.ytUrl == null || /^https:\/\/www\.youtube\.com\/watch\?v=/.test(note.ytUrl) || note.ytUrl === "") {
+        note.ytUrl = p.youtube_id ? "https://www.youtube.com/watch?v=" + p.youtube_id : "";
+        var u = $("#yt-url-input");
+        if (u && document.activeElement !== u) u.value = note.ytUrl;
+      }
+    }
+  }
+  function onBlogAuxInput(event) {
+    var el = event.target;
+    if (!el || !el.getAttribute || !state.posts) return;
+    if (el.getAttribute("data-yt-url")) {
+      var p = state.posts.posts[Number(el.getAttribute("data-index"))];
+      if (p) noteFor(p).ytUrl = el.value;
+    } else if (el.getAttribute("data-chapter-paste")) {
+      var cp = state.posts.posts[Number(el.getAttribute("data-index"))];
+      if (cp) noteFor(cp).paste = el.value;
+    }
+  }
+  function onBlogToggle(event) {
+    var el = event.target;
+    if (!el || !el.classList || !el.classList.contains("tech-fields") || !state.posts) return;
+    var p = state.posts.posts[state.selectedPost];
+    if (p) noteFor(p).techOpen = !!el.open;
   }
 
   // ---------- validation and saving ----------
@@ -1160,6 +1421,15 @@
     });
     var content = $(".content");
     content.addEventListener("input", onFieldChange);
+    content.addEventListener("input", onBlogAuxInput);
+    content.addEventListener("toggle", onBlogToggle, true);
+    content.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && e.target && e.target.getAttribute && e.target.getAttribute("data-yt-url")) {
+        e.preventDefault();
+        var b = $('#panel-blog [data-action="yt-autofill"]');
+        if (b) b.click();
+      }
+    });
     content.addEventListener("change", function (e) {
       if (e.target.matches("input[type=file][data-upload]")) onUpload(e.target);
       else if (e.target.matches("select, input[type=checkbox], input[type=date]")) onFieldChange(e);
