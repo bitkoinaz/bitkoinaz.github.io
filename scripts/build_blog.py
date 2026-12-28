@@ -1237,7 +1237,7 @@ def render_offer_page(slug: str, item: dict, details: dict) -> str:
 
     if href:
         cta = (
-            f'<a class="landing-cta" href="{esc(href)}" target="_blank" rel="noopener noreferrer" '
+            f'<a class="landing-cta" href="{esc(href)}" rel="noopener noreferrer" '
             f'data-goatcounter-click="click-{esc(slug)}-etrafli" data-goatcounter-title="{esc(name)}">Bonusu al ›</a>'
         )
     else:
