@@ -216,7 +216,17 @@
       "url": "https://www.youtube.com/@bitkoinaz",
       "icon": "icons/youtube.svg"
     }
-  ]
+  ],
+  "settings": {
+    "blogPulse": true,
+    "offersAboveBlog": true,
+    "banner": {
+      "enabled": false,
+      "text": { "az": "", "en": "" },
+      "url": "",
+      "cta": { "az": "", "en": "" }
+    }
+  }
 }
   </script>
 
@@ -423,6 +433,34 @@
         var empty = document.getElementById("offer-empty");
         if (empty) empty.hidden = shown !== 0;
       }
+      function readSettings(data) {
+        var raw = data && data.settings && typeof data.settings === "object" ? data.settings : {};
+        var banner = raw.banner && typeof raw.banner === "object" ? raw.banner : {};
+        return {
+          blogPulse: raw.blogPulse !== false,
+          offersAboveBlog: raw.offersAboveBlog !== false,
+          banner: {
+            enabled: banner.enabled === true,
+            text: banner.text,
+            url: banner.url,
+            cta: banner.cta
+          }
+        };
+      }
+      function bannerHtml(banner) {
+        if (!banner.enabled) return "";
+        var text = t(banner.text, lang).trim();
+        var cta = t(banner.cta, lang).trim();
+        if (!text && !cta) return "";
+        var href = safeUrl(banner.url);
+        var html = '<aside class="announce" role="region" aria-label="' + esc(lang === "az" ? "Elan" : "Announcement") + '">';
+        html += '<span class="announce-dot" aria-hidden="true"></span>';
+        if (text) html += '<p class="announce-text">' + esc(text) + "</p>";
+        if (href && cta) html += '<a class="announce-cta" href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(cta) + " ›</a>";
+        else if (href && !cta) html += '<a class="announce-cta" href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(lang === "az" ? "Ətraflı" : "Details") + " ›</a>";
+        else if (cta) html += '<span class="announce-cta">' + esc(cta) + "</span>";
+        return html + "</aside>";
+      }
       function render(data) {
         var app = document.getElementById("app");
         app.setAttribute("aria-busy", "false");
@@ -442,7 +480,7 @@
         var featured = null;
         var rest = [];
         data.exchanges.forEach(function (item) {
-          if (!item || !String(item.name || "").trim() || !safeUrl(item.url)) return;
+          if (!item || item.enabled === false || !String(item.name || "").trim() || !safeUrl(item.url)) return;
           if (!featured && normId(item.id) === featuredId && featuredId) featured = item;
           else rest.push(item);
         });
@@ -451,13 +489,18 @@
         html += '<p class="lead">' + esc(lang === "az" ? "Bitcoin, Binance və kriptovalyuta haqqında sadə dərslər, bazar izahı və canlı icma." : "Simple lessons on Bitcoin, Binance, and crypto, plus a live community.") + "</p>";
         html += '<div class="hero-actions"><a class="btn btn-primary" href="/blog/">' + esc(lang === "az" ? "Dərslər" : "Lessons") + '</a><a class="btn" href="https://www.youtube.com/@bitkoinaz" target="_blank" rel="noopener">YouTube</a><a class="btn" href="https://t.me/kriptoqraf" target="_blank" rel="noopener">Telegram</a></div></div>';
         html += '<div class="hero-stage reveal" aria-hidden="true"><div class="orbit"><span class="orbit-ring"></span><span class="orbit-ring r2"></span><span class="orbit-ring r3"></span><span class="orbit-core">B</span><span class="coin c1">BTC</span><span class="coin c2">ETH</span><span class="coin c3">USDT</span></div></div></section>';
-        html += '<section class="section offers-section" id="offers"><div class="section-head reveal"><div><p class="kicker">' + esc(subtitle || "BitkoinAz") + "</p><h2>" + esc(title) + "</h2></div><span class=\"offer-count\">" + esc(String((featured ? 1 : 0) + rest.length) + " " + (lang === "az" ? "birja" : "exchanges")) + "</span></div>";
-        html += '<div class="toolbar offer-tools reveal"><label class="search-field"><span class="sr-only">' + esc(lang === "az" ? "Birja axtar" : "Search exchanges") + '</span><input type="search" id="offer-search" placeholder="' + esc(lang === "az" ? "Birja axtar: Binance, Bybit, OKX" : "Search exchanges") + '" autocomplete="off"></label><p class="filter-empty" id="offer-empty" hidden>' + esc(lang === "az" ? "Bu axtarışa uyğun birja tapılmadı." : "No exchange matches this search.") + "</p></div>";
-        html += '<div class="offer-grid">';
-        if (featured) html += offerCard(featured, claimLabel, true);
-        rest.forEach(function (item) { html += offerCard(item, claimLabel, false); });
-        html += "</div></section>";
-        html += '<section class="section reveal"><div class="section-head"><h2>' + esc(lang === "az" ? "Son dərslər" : "Latest lessons") + '</h2><a href="/blog/">' + esc(lang === "az" ? "Bloqa keç" : "Open blog") + '</a></div><div class="story-grid" id="home-posts"></div></section>';
+        var offersHtml = '<section class="section offers-section" id="offers"><div class="section-head reveal"><div><p class="kicker">' + esc(subtitle || "BitkoinAz") + "</p><h2>" + esc(title) + "</h2></div><span class=\"offer-count\">" + esc(String((featured ? 1 : 0) + rest.length) + " " + (lang === "az" ? "birja" : "exchanges")) + "</span></div>";
+        offersHtml += '<div class="toolbar offer-tools reveal"><label class="search-field"><span class="sr-only">' + esc(lang === "az" ? "Birja axtar" : "Search exchanges") + '</span><input type="search" id="offer-search" placeholder="' + esc(lang === "az" ? "Birja axtar: Binance, Bybit, OKX" : "Search exchanges") + '" autocomplete="off"></label><p class="filter-empty" id="offer-empty" hidden>' + esc(lang === "az" ? "Bu axtarışa uyğun birja tapılmadı." : "No exchange matches this search.") + "</p></div>";
+        offersHtml += '<div class="offer-grid">';
+        if (featured) offersHtml += offerCard(featured, claimLabel, true);
+        rest.forEach(function (item) { offersHtml += offerCard(item, claimLabel, false); });
+        offersHtml += "</div></section>";
+        var lessonsHtml = '<section class="section reveal" id="latest-lessons"><div class="section-head"><h2>' + esc(lang === "az" ? "Son dərslər" : "Latest lessons") + '</h2><a href="/blog/">' + esc(lang === "az" ? "Bloqa keç" : "Open blog") + '</a></div><div class="story-grid" id="home-posts"></div></section>';
+        var settings = readSettings(data);
+        document.body.classList.toggle("no-blog-pulse", !settings.blogPulse);
+        html = bannerHtml(settings.banner) + html;
+        if (settings.offersAboveBlog) html += offersHtml + lessonsHtml;
+        else html += lessonsHtml + offersHtml;
         html += '<section class="section reveal"><div class="section-head"><h2>' + esc(followLabel) + '</h2></div><div class="community-grid">';
         html += '<a class="community-card tilt" href="https://www.youtube.com/@bitkoinaz" target="_blank" rel="noopener"><span>YouTube</span><strong>@bitkoinaz</strong></a>';
         html += '<a class="community-card tilt" href="https://t.me/kriptoqraf" target="_blank" rel="noopener"><span>Telegram</span><strong>@kriptoqraf</strong></a>';
@@ -481,7 +524,9 @@
         fetch("/blog/posts.json", { cache: "no-cache" })
           .then(function (res) { return res.ok ? res.json() : { posts: [] }; })
           .then(function (payload) {
-            var posts = Array.isArray(payload.posts) ? payload.posts.slice(0, 3) : [];
+            var posts = Array.isArray(payload.posts) ? payload.posts.filter(function (post) {
+              return post && post.hidden !== true;
+            }).slice(0, 3) : [];
             mount.innerHTML = posts.map(function (post) {
               return '<a class="story-card tilt reveal" href="/blog/' + esc(post.slug) + '/"><img src="' + esc(post.thumbnail) + '" alt="' + esc(post.thumbnail_alt || post.title) + '" width="1280" height="720"><div><span class="chip">' + esc(post.duration_label || "") + '</span><h3>' + esc(post.title) + "</h3><p>" + esc(post.description) + '</p><span class="more">' + esc(lang === "az" ? "Oxu" : "Read") + "</span></div></a>";
             }).join("");

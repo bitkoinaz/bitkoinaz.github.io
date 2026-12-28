@@ -149,5 +149,15 @@
       "url": "https://www.youtube.com/@bitkoinaz",
       "icon": "icons/youtube.svg"
     }
-  ]
+  ],
+  "settings": {
+    "blogPulse": true,
+    "offersAboveBlog": true,
+    "banner": {
+      "enabled": false,
+      "text": { "az": "", "en": "" },
+      "url": "",
+      "cta": { "az": "", "en": "" }
+    }
+  }
 }
