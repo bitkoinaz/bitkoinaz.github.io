@@ -7,6 +7,7 @@ on:
       - blog/posts.json
       - links.json
       - scripts/build_blog.py
+      - .github/workflows/build-blog.yml
   workflow_dispatch:
 
 permissions:
@@ -22,6 +23,14 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Install Pillow and DejaVu fonts
+        run: |
+          python3 -m pip install --quiet Pillow
+          if [ ! -f /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq fonts-dejavu-core
+          fi
 
       - name: Build blog pages, offer pages, and sitemap
         run: python3 scripts/build_blog.py
