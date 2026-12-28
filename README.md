@@ -95,6 +95,6 @@
 
 ### Google Search Console
 
-Код подтверждения сайта пока не добавлен. Когда Search Console выдаст мета-тег, вставьте его в `<head>` файла `index.html` вместо комментария `Google Search Console`. Код не придумывайте. После публикации сайта отправьте `https://bitkoinaz.github.io/sitemap.xml`.
+Мета-тег подтверждения уже стоит в `<head>` файла `index.html`. Не удаляйте его и не меняйте значение `content`. Скрипт `python3 scripts/build_blog.py` главную страницу не перезаписывает и проверяет, что тег на месте. Тот же тег попадает в новые страницы блога. После публикации сайта отправьте `https://bitkoinaz.github.io/sitemap.xml` в Search Console.
 
 `robots.txt` разрешает обход и указывает на карту сайта.
