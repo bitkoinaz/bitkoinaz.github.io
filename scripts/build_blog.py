@@ -596,6 +596,43 @@ def format_expiry(value: object) -> str:
     return f"{parsed.day:02d}.{parsed.month:02d}.{parsed.year:04d}"
 
 
+ABOUT_URL_RE = re.compile(r'https?://[^\s<>"\']+', re.IGNORECASE)
+
+
+def _split_url_trail(url: str) -> tuple[str, str]:
+    """Move trailing punctuation (and an unbalanced closing bracket) out of a URL."""
+    trail = ""
+    while url:
+        last = url[-1]
+        if last in ".,;:!?":
+            pass
+        elif last == ")" and url.count(")") > url.count("("):
+            pass
+        elif last == "]" and url.count("]") > url.count("["):
+            pass
+        else:
+            break
+        trail = last + trail
+        url = url[:-1]
+    return url, trail
+
+
+def linkify_about_line(line: str) -> str:
+    """HTML-escape a Haqqında line and turn raw http(s) URLs into clickable links."""
+    escaped = esc(line)
+
+    def repl(match: re.Match) -> str:
+        url, trail = _split_url_trail(match.group(0))
+        if not re.fullmatch(r"https?://.+", url, re.IGNORECASE):
+            return match.group(0)
+        return (
+            f'<a href="{url}" target="_blank" rel="noopener noreferrer" class="offer-inline-link">{url}</a>'
+            + trail
+        )
+
+    return ABOUT_URL_RE.sub(repl, escaped)
+
+
 def about_html(text: str) -> str:
     lines = str(text or "").replace("\r\n", "\n").replace("\r", "\n").split("\n")
     blocks: list[str] = []
@@ -604,12 +641,12 @@ def about_html(text: str) -> str:
 
     def flush_paragraph() -> None:
         if paragraph:
-            blocks.append("<p>" + "<br>".join(esc(line) for line in paragraph) + "</p>")
+            blocks.append("<p>" + "<br>".join(linkify_about_line(line) for line in paragraph) + "</p>")
             paragraph.clear()
 
     def flush_items() -> None:
         if items:
-            blocks.append('<ol class="landing-list">' + "".join(f"<li>{esc(item)}</li>" for item in items) + "</ol>")
+            blocks.append('<ol class="landing-list">' + "".join(f"<li>{linkify_about_line(item)}</li>" for item in items) + "</ol>")
             items.clear()
 
     for line in lines:
@@ -628,6 +665,47 @@ def about_html(text: str) -> str:
     flush_paragraph()
     flush_items()
     return "".join(blocks)
+
+
+def _clean_url_display(url: str) -> str:
+    text = re.sub(r"^https?://", "", url, flags=re.IGNORECASE)
+    return text.rstrip("/") or url
+
+
+def offer_detail_links(details: dict) -> list[tuple[str, str]]:
+    """Valid (label, url) pairs from details.links; label falls back to a clean URL."""
+    raw = details.get("links") if isinstance(details, dict) else None
+    if not isinstance(raw, list):
+        return []
+    out: list[tuple[str, str]] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        url = str(item.get("url") or "").strip()
+        if not (url.startswith("https://") or url.startswith("http://")) or len(url) <= len("https://"):
+            continue
+        if re.search(r"\s", url):
+            continue
+        label = " ".join(str(item.get("label") or "").split()) or _clean_url_display(url)
+        out.append((label, url))
+    return out
+
+
+def offer_links_html(details: dict) -> str:
+    links = offer_detail_links(details)
+    if not links:
+        return ""
+    arrow = (
+        '<svg class="offer-link-arrow" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" '
+        'stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>'
+    )
+    items = "".join(
+        f'<a class="offer-link-item" href="{esc(url)}" target="_blank" rel="noopener noreferrer">'
+        f'<span class="offer-link-label">{esc(label)}</span>{arrow}</a>'
+        for label, url in links
+    )
+    return f'<section class="landing-card offer-links-card"><h2>Linklər</h2><div class="offer-links-list">{items}</div></section>'
 
 
 def safe_http_url(url: object) -> str:
@@ -750,6 +828,7 @@ def offer_about_pieces(about: object) -> list[str]:
         label = re.match(r"^([^:]{1,32}):\s+(.+)$", line)
         if label and len(label.group(1).split()) <= 3 and not re.search(r"\d", label.group(1)):
             line = label.group(2).strip()
+        line = " ".join(ABOUT_URL_RE.sub(" ", line).split()).strip(" -|,;:.")
         if line:
             pieces.append(line)
     return pieces
@@ -1153,6 +1232,8 @@ def render_offer_page(slug: str, item: dict, details: dict) -> str:
     about_block = ""
     if about:
         about_block = f'<section class="landing-card landing-about"><h2>Haqqında</h2>{about_html(about)}</section>'
+    links_block = offer_links_html(details)
+    links_line = f"    {links_block}\n" if links_block else ""
 
     if href:
         cta = (
@@ -1242,7 +1323,7 @@ def render_offer_page(slug: str, item: dict, details: dict) -> str:
     </section>
     {metrics_html}
     {about_block}
-    {cta}
+{links_line}    {cta}
     <p class="landing-disclaimer">{esc(LANDING_DISCLAIMER)}</p>
   </main>
   <script src="/assets/site.js" defer></script>
