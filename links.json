@@ -38,6 +38,22 @@
       "enabled": true
     },
     {
+      "id": "yeni-birja-1",
+      "name": "KOLO ",
+      "url": "https://get.kolo.xyz/p447742",
+      "bonus": {
+        "az": "2% keşbek ilə birbaşa kriptovalyutanı xərclə\n100 USD xərclə 20 dollar bonus qazan.",
+        "en": "Spend your crypto with 2% CashBack"
+      },
+      "highlight": {
+        "az": "20 USDT",
+        "en": "20 USDT"
+      },
+      "badge": "",
+      "icon": "icons/kolo-icon-512.png",
+      "enabled": true
+    },
+    {
       "id": "okx",
       "name": "OKX",
       "url": "https://okx.com/join/KRIPTOQRAF",
@@ -116,22 +132,6 @@
       "badge": "",
       "icon": "icons/mexc.svg",
       "enabled": false
-    },
-    {
-      "id": "yeni-birja-1",
-      "name": "KOLO ",
-      "url": "https://get.kolo.xyz/p447742",
-      "bonus": {
-        "az": "2% keşbek ilə birbaşa kriptovalyutanı xərclə\n100 USD xərclə 20 dollar bonus qazan.",
-        "en": "Spend your crypto with 2% CashBack"
-      },
-      "highlight": {
-        "az": "20 USDT",
-        "en": "20 USDT"
-      },
-      "badge": "",
-      "icon": "icons/kolo-icon-512.png",
-      "enabled": true
     }
   ],
   "socials": [
