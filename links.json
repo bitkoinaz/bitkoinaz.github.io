@@ -51,7 +51,15 @@
       },
       "badge": "",
       "icon": "icons/kolo-icon-512.png",
-      "enabled": true
+      "enabled": true,
+      "details": {
+        "enabled": true,
+        "slug": "kolo",
+        "amount": "20",
+        "payout": "15.01.2027",
+        "expires": "2026-12-31",
+        "about": "🎁 Bonuslar:\n✅ Hər xərclədiyin 51 dollara görə 10 dollar bonus - 2 dəfə (cəmi 20$)\n✅ Bütün xərclərə 2% keşbek"
+      }
     },
     {
       "id": "okx",
