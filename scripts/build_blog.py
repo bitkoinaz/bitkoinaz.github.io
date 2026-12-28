@@ -73,6 +73,11 @@ def format_az_date(iso_date: str) -> str:
     return f"{parsed.day} {MONTHS_AZ[parsed.month]} {parsed.year}"
 
 
+def is_hidden(post: dict) -> bool:
+    """A post with "hidden": true stays in posts.json but is not published."""
+    return post.get("hidden") is True
+
+
 def load_posts() -> list[dict]:
     if not POSTS_PATH.exists():
         die(f"missing {POSTS_PATH.relative_to(ROOT)}")
@@ -141,10 +146,14 @@ def load_posts() -> list[dict]:
             date.fromisoformat(str(post["updated"]))
         cleaned.append(post)
     slugs = {post["slug"] for post in cleaned}
+    hidden_slugs = {post["slug"] for post in cleaned if is_hidden(post)}
     for post in cleaned:
         for related in post.get("related") or []:
             if related not in slugs:
                 die(f"{post['slug']}: related slug not found: {related}")
+            if related in hidden_slugs and not is_hidden(post):
+                # Hidden posts are not published, so links to them are skipped.
+                continue
             if related == post["slug"]:
                 die(f"{post['slug']}: related cannot point to itself")
     cleaned.sort(key=lambda item: item["date"], reverse=True)
@@ -387,6 +396,8 @@ def render_post(post: dict, posts_by_slug: dict[str, dict]) -> str:
     related_items = []
     for related_slug in post.get("related") or []:
         related_post = posts_by_slug[related_slug]
+        if is_hidden(related_post):
+            continue
         related_items.append(
             f'<a class="related-card tilt" href="/blog/{esc(related_slug)}/"><span>{esc(TOPICS.get(related_post.get("topic") or "", ""))}</span><strong>{esc(related_post["title"])}</strong></a>'
         )
@@ -530,8 +541,10 @@ def cleanup_removed(posts: list[dict]) -> None:
 
 def main() -> None:
     assert_homepage_verification()
-    posts = load_posts()
-    posts_by_slug = {post["slug"]: post for post in posts}
+    all_posts = load_posts()
+    posts_by_slug = {post["slug"]: post for post in all_posts}
+    posts = [post for post in all_posts if not is_hidden(post)]
+    hidden_count = len(all_posts) - len(posts)
     (ROOT / "blog" / "index.html").write_text(render_index(posts), encoding="utf-8")
     for post in posts:
         folder = ROOT / "blog" / post["slug"]
@@ -539,7 +552,8 @@ def main() -> None:
         (folder / "index.html").write_text(render_post(post, posts_by_slug), encoding="utf-8")
     cleanup_removed(posts)
     write_sitemap(posts)
-    print(f"Wrote blog index, {len(posts)} article(s), and sitemap.xml")
+    suffix = f", skipped {hidden_count} hidden" if hidden_count else ""
+    print(f"Wrote blog index, {len(posts)} article(s), and sitemap.xml{suffix}")
 
 
 if __name__ == "__main__":
