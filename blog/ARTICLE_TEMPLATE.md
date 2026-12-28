@@ -2,7 +2,7 @@
 
 Bu fayl dərc olunmur. Yeni yazı üçün `blog/posts.json` faylına aşağıdakı bloku əlavə edin və sahələri doldurun. Sonra `python3 scripts/build_blog.py` işə salın.
 
-Video yalnız açıq və yoxlanmış olmalıdır. Gizli, şəxsi və ya planlaşdırılmış videonu əlavə etməyin.
+Video yalnız açıq və yoxlanmış uzun video olmalıdır. Shorts, gizli, şəxsi və ya planlaşdırılmış videonu əlavə etməyin. Bloqa yalnız uzun videolar yazılır.
 
 Uzun tire (em dash) işlətməyin. Yalnız qısa defis `-` yazın.
 
@@ -34,10 +34,11 @@ Uzun tire (em dash) işlətməyin. Yalnız qısa defis `-` yazın.
   ],
   "conclusion": "Faydalı yekun. Maliyyə zəmanəti verməyin.",
   "related": ["basqa-meqale-slug"],
-  "format": "video"
+  "topic": "saxlama"
 }
 ```
 
 `chapters` boş siyahı ola bilər: `"chapters": []`.
 `related` başqa məqalələrin `slug` siyahısıdır və səhifədə daxili keçid yaradır.
-Qısa video üçün `"format": "short"` yazın. Adi video üçün bu sahəni buraxmaq olar.
+`topic` bunlardan biri olmalıdır: `saxlama`, `tehlukesizlik`, `baslangic`.
+Shorts və 60 saniyədən qısa videolar üçün məqalə yazmayın.

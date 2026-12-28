@@ -30,6 +30,13 @@ BLOCKED_VIDEO_IDS = {
 EM_DASH = "\u2014"
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 YT_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
+DURATION_RE = re.compile(r"^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$")
+SHORT_VIDEO_IDS = {"r4ptIQdlhNs", "7OZSz-v3grg"}
+TOPICS = {
+    "saxlama": "Saxlama",
+    "tehlukesizlik": "Təhlükəsizlik",
+    "baslangic": "Başlanğıc",
+}
 MONTHS_AZ = {
     1: "yanvar",
     2: "fevral",
@@ -90,6 +97,21 @@ def load_posts() -> list[dict]:
             die(f"{slug}: youtube_id must be an 11-character YouTube id")
         if youtube_id in BLOCKED_VIDEO_IDS:
             die(f"{slug}: video {youtube_id} is scheduled or not public yet")
+        if youtube_id in SHORT_VIDEO_IDS or str(post.get("format") or "").lower() == "short":
+            die(f"{slug}: Shorts videos cannot be published as blog posts")
+        title_blob = f"{post.get('youtube_title') or ''} {post.get('title') or ''}".lower()
+        if "#shorts" in title_blob or "#short" in title_blob:
+            die(f"{slug}: Shorts videos cannot be published as blog posts")
+        duration = str(post.get("duration") or "")
+        match = DURATION_RE.match(duration)
+        if not match:
+            die(f"{slug}: duration must look like PT4M12S")
+        seconds = int(match.group(1) or 0) * 3600 + int(match.group(2) or 0) * 60 + int(match.group(3) or 0)
+        if seconds < 60:
+            die(f"{slug}: Shorts and videos under 60 seconds cannot be published")
+        topic = str(post.get("topic") or "").strip()
+        if topic not in TOPICS:
+            die(f"{slug}: topic must be one of {', '.join(TOPICS)}")
         required = [
             "title",
             "seo_title",
@@ -173,7 +195,7 @@ def page_shell(
   <title>{esc(title)}</title>
   <link rel="canonical" href="{esc(canonical)}">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d1117'/%3E%3Cpath fill='%230ecb81' d='M16 5.2l1.2 2.4 2.6.4-1.9 1.8.5 2.6L16 11.2 13.6 12.4l.5-2.6-1.9-1.8 2.6-.4L16 5.2zM8 16.5h16v2H8zm1 3.2h14v7.2a1.6 1.6 0 0 1-1.6 1.6H10.6A1.6 1.6 0 0 1 9 26.9V19.7zm6.2 0h1.6v8.8h-1.6z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="{esc(css_href)}">
+  <link rel="stylesheet" href="/assets/site.css">
   <meta property="og:locale" content="az_AZ">
   <meta property="og:type" content="{esc(og_type)}">
   <meta property="og:site_name" content="BitkoinAz">
@@ -190,16 +212,15 @@ def page_shell(
 {json_ld(json_ld_data)}
   </script>
 </head>
-<body>
+<body class="page-blog">
+  <div class="bg-orbs" aria-hidden="true"></div>
   <a class="skip" href="#content">Məzmuna keç</a>
   <header class="site-bar">
     <a class="site-name" href="/">BitkoinAz</a>
-    <nav class="site-nav" aria-label="Əsas menyu">
-      <a class="nav-link" href="/">Təkliflər</a>
-      <a class="blog-btn" href="/blog/">Blog</a>
-    </nav>
+    <a class="blog-btn" href="/blog/">Blog</a>
   </header>
   {body}
+  <script src="/assets/site.js" defer></script>
   <script data-goatcounter="https://bitkoinaz.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
@@ -243,31 +264,58 @@ def render_index(posts: list[dict]) -> str:
         cards = []
         for post in posts:
             href = f"/blog/{post['slug']}/"
+            topic = post.get("topic") or ""
+            search = " ".join(
+                [
+                    post["title"],
+                    post["description"],
+                    TOPICS.get(topic, ""),
+                    post.get("youtube_title") or "",
+                ]
+            )
             cards.append(
-                f"""<a class="post-card" href="{esc(href)}">
+                f"""<a class="post-card reveal" href="{esc(href)}" data-topic="{esc(topic)}" data-search="{esc(search)}">
         <img src="{esc(post['thumbnail'])}" alt="{esc(post['thumbnail_alt'])}" width="1280" height="720">
-        <div>
-          <p class="meta"><time datetime="{esc(post['date'])}">{esc(format_az_date(post['date']))}</time> · {esc(post.get('duration_label') or '')}</p>
+        <div class="post-copy">
+          <p class="meta"><span class="chip">{esc(TOPICS.get(topic, ''))}</span> <time datetime="{esc(post['date'])}">{esc(format_az_date(post['date']))}</time> · {esc(post.get('duration_label') or '')}</p>
           <h2>{esc(post['title'])}</h2>
           <p>{esc(post['description'])}</p>
           <span class="more">Məqaləni oxu</span>
         </div>
       </a>"""
             )
-        listing = '<div class="post-list">\n      ' + "\n      ".join(cards) + "\n    </div>"
+        listing = '<div class="post-list" id="post-list">\n      ' + "\n      ".join(cards) + "\n    </div>"
+        filters = """<div class="toolbar" data-filter-root>
+      <label class="search-field">
+        <span class="sr-only">Məqalə axtar</span>
+        <input type="search" id="blog-search" placeholder="Məqalə axtar: Bitcoin, Binance, saxlama" autocomplete="off">
+      </label>
+      <div class="filters" role="group" aria-label="Mövzu filtri">
+        <button type="button" class="filter is-active" data-filter="all">Hamısı</button>
+        <button type="button" class="filter" data-filter="saxlama">Saxlama</button>
+        <button type="button" class="filter" data-filter="tehlukesizlik">Təhlükəsizlik</button>
+        <button type="button" class="filter" data-filter="baslangic">Başlanğıc</button>
+      </div>
+      <p class="filter-empty" id="blog-empty" hidden>Bu axtarışa uyğun məqalə tapılmadı.</p>
+    </div>"""
     else:
         listing = """<div class="empty">
       <h2>Hələ məqalə yoxdur</h2>
       <p>Yeni video yazıları burada görünəcək. Bu arada BitkoinAz YouTube kanalına və Telegram icmasına baxa bilərsən.</p>
       <p><a class="watch-link" href="https://www.youtube.com/@bitkoinaz">YouTube kanalı</a></p>
     </div>"""
+        filters = ""
 
-    body = f"""<main id="content">
+    body = f"""<main id="content" class="shell">
     {crumbs([("Ana səhifə", "/"), ("Blog", None)])}
-    <h1>BitkoinAz Blog</h1>
-    <p class="lead">Azərbaycan dilində kriptovalyuta, Bitcoin və Binance haqqında sadə video yazıları. Hər məqalədə videonun özü, qısa izah və faydalı keçidlər var.</p>
+    <section class="hero-panel reveal">
+      <p class="eyebrow">BitkoinAz bloqu</p>
+      <h1>Kriptovalyuta dərsləri Azərbaycan dilində</h1>
+      <p class="lead">Uzun videoların sadə izahı: Bitcoin, Binance, saxlama və təhlükəsizlik. Hər məqalədə videonun özü, əsas məqamlar və faydalı keçidlər var.</p>
+    </section>
+    {filters}
     {listing}
-    <footer>
+    <footer class="site-footer">
       <p><a href="{CHANNEL_URL}">YouTube</a> · <a href="{TELEGRAM_CHANNEL}">Telegram kanalı @kriptoqraf</a> · <a href="{TELEGRAM_GROUP}">Telegram qrupu @bitkoinaz</a></p>
     </footer>
   </main>"""
@@ -336,28 +384,31 @@ def render_post(post: dict, posts_by_slug: dict[str, dict]) -> str:
     for related_slug in post.get("related") or []:
         related_post = posts_by_slug[related_slug]
         related_items.append(
-            f'<li><a href="/blog/{esc(related_slug)}/">{esc(related_post["title"])}</a></li>'
+            f'<a class="related-card" href="/blog/{esc(related_slug)}/"><span>{esc(TOPICS.get(related_post.get("topic") or "", ""))}</span><strong>{esc(related_post["title"])}</strong></a>'
         )
     if related_items:
         related_html = (
-            "\n      <h2>Oxşar məqalələr</h2>\n      <ul class=\"links\">\n        "
+            "\n      <h2>Oxşar məqalələr</h2>\n      <div class=\"related-grid\">\n        "
             + "\n        ".join(related_items)
-            + "\n      </ul>"
+            + "\n      </div>"
         )
-    video_class = "video-wrap is-short" if post.get("format") == "short" else "video-wrap"
 
-    body = f"""<main id="content">
+    body = f"""<div class="read-progress" aria-hidden="true"><span id="read-progress-bar"></span></div>
+  <main id="content" class="shell article-shell">
     {crumbs([("Ana səhifə", "/"), ("Blog", "/blog/"), (post["title"], None)])}
-    <article>
-      <p class="meta"><time datetime="{esc(post['date'])}">{esc(format_az_date(post['date']))}</time> · BitkoinAz · {esc(post.get('duration_label') or '')}</p>
+    <article class="article-card reveal">
+      <p class="meta"><span class="chip">{esc(TOPICS.get(post.get("topic") or "", ""))}</span> <time datetime="{esc(post['date'])}">{esc(format_az_date(post['date']))}</time> · BitkoinAz · {esc(post.get('duration_label') or '')}</p>
       <h1>{esc(post['title'])}</h1>
       {summary_html}
-      <div class="{video_class}">
+      <div class="video-wrap">
         <iframe src="{esc(embed_url)}" title="{esc(post['youtube_title'])}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe>
       </div>
-      <p><a class="watch-link" href="{esc(youtube_url)}">Videonu YouTube-da izlə</a></p>
+      <div class="article-actions">
+        <a class="watch-link" href="{esc(youtube_url)}">Videonu YouTube-da izlə</a>
+        <button type="button" class="ghost-btn" data-copy-link>Keçidi kopyala</button>
+      </div>
       <h2>Bu videoda nə öyrənəcəksən</h2>
-      <ul>
+      <ul class="learn-list">
         {learn_html}
       </ul>{chapters_html}
       <h2>Yekun</h2>
@@ -372,7 +423,7 @@ def render_post(post: dict, posts_by_slug: dict[str, dict]) -> str:
       <p class="note">Yeni dərslər üçün BitkoinAz YouTube kanalına abunə ol. Sualları Telegram qrupunda @bitkoinaz yaza bilərsən, xəbərlər isə @kriptoqraf kanalındadır.</p>
       <p class="disclaimer">Bu məqalə və video yalnız məlumat üçündür. Bu, maliyyə məsləhəti deyil. Kriptovalyuta risklidir və heç bir gəlir zəmanəti yoxdur.</p>
     </article>
-    <footer>
+    <footer class="site-footer">
       <p><a href="/blog/">Bütün məqalələr</a> · <a href="/">Ana səhifə</a></p>
     </footer>
   </main>"""

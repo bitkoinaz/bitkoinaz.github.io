@@ -27,76 +27,49 @@
         "500 dollara qədər, 500-5000 dollar arası və 5000 dollardan yuxarı məbləğ üçün videodakı seçim formulu."
       ],
       "chapters": [
-        {"time": "00:00", "label": "Giriş: birjadakı kripto sənin deyil?"},
-        {"time": "00:24", "label": "Əsas qayda: açar kimdədirsə, pul da onundur"},
-        {"time": "00:42", "label": "Mərkəzləşdirilmiş birjalar (Binance, Bybit, OKX)"},
-        {"time": "01:11", "label": "İsti cüzdanlar (Trust Wallet, MetaMask, Rabby, Phantom)"},
-        {"time": "01:46", "label": "Multisig: Safe Global (Safe Wallet)"},
-        {"time": "02:19", "label": "Soyuq aparat cüzdanları (Ledger, Trezor, Tangem)"},
-        {"time": "02:51", "label": "2027 hazır formula: məbləğə görə hansını seçməli?"},
-        {"time": "03:28", "label": "Heç vaxt etmə: 3 təhlükəli səhv"},
-        {"time": "03:47", "label": "Yekun və BitkoinAz icması"}
+        {
+          "time": "00:00",
+          "label": "Giriş: birjadakı kripto sənin deyil?"
+        },
+        {
+          "time": "00:24",
+          "label": "Əsas qayda: açar kimdədirsə, pul da onundur"
+        },
+        {
+          "time": "00:42",
+          "label": "Mərkəzləşdirilmiş birjalar (Binance, Bybit, OKX)"
+        },
+        {
+          "time": "01:11",
+          "label": "İsti cüzdanlar (Trust Wallet, MetaMask, Rabby, Phantom)"
+        },
+        {
+          "time": "01:46",
+          "label": "Multisig: Safe Global (Safe Wallet)"
+        },
+        {
+          "time": "02:19",
+          "label": "Soyuq aparat cüzdanları (Ledger, Trezor, Tangem)"
+        },
+        {
+          "time": "02:51",
+          "label": "2027 hazır formula: məbləğə görə hansını seçməli?"
+        },
+        {
+          "time": "03:28",
+          "label": "Heç vaxt etmə: 3 təhlükəli səhv"
+        },
+        {
+          "time": "03:47",
+          "label": "Yekun və BitkoinAz icması"
+        }
       ],
       "conclusion": "Kriptovalyutanı qorumaq üçün bahalı proqramdan çox düzgün sistem lazımdır. Kiçik məbləğ üçün birja və isti cüzdan kifayət edə bilər, daha böyük məbləğdə isə açarların səndə olması və ehtiyat nüsxə daha vacibdir. Seed-frazanı şəkil kimi saxlama, əsas cüzdanı tanımadığın saytlara qoşma və bütün vəsaiti bir yerdə toplama. Bu video ümumi məlumat üçündür.",
-      "related": ["safe-global-ile-kriptonu-qoru", "kriptovalyuta-nedir"]
-    },
-    {
-      "slug": "safe-global-ile-kriptonu-qoru",
-      "title": "Birjada USDT saxlama: Safe Global ilə kriptonu necə qorumaq olar",
-      "seo_title": "Safe Global ilə USDT və kriptonu qoru | BitkoinAz",
-      "description": "BitkoinAz videosu: birjadakı balans sənin kripton deyil. USDT-ni 2-3 imzalı Safe Global cüzdanında saxlamaq haqqında qısa izah.",
-      "date": "2026-12-26",
-      "updated": "2026-12-28",
-      "youtube_id": "r4ptIQdlhNs",
-      "youtube_title": "Birjada pul saxlama! Safe Global ilə kriptonu qoru #shorts",
-      "youtube_published": "2026-12-26T16:00:23+00:00",
-      "duration": "PT22S",
-      "duration_label": "0:22",
-      "format": "short",
-      "thumbnail": "https://i.ytimg.com/vi/r4ptIQdlhNs/maxresdefault.jpg",
-      "thumbnail_alt": "BitkoinAz qısa videosunun üz şəkli: birjada pul saxlama, Safe Global ilə kriptonu qoru",
-      "summary": [
-        "Bu qısa videoda BitkoinAz birjadakı balansın sənin kripton olmadığını deyir. Ekranda görünən rəqəm sadəcə birjanın sənə olan borcudur.",
-        "USDT-ni daha nəzarətli saxlamaq üçün 2-3 imzalı Safe Global cüzdanı təklif olunur. Video izləyicidən soruşur: kriptonu birjada saxlayırsan, yoxsa öz cüzdanında?"
+      "related": [
+        "kriptovalyuta-nedir",
+        "piramida-ve-firildaq-layihelerini-tanimaq"
       ],
-      "learn": [
-        "Birjadakı balansın niyə sənin şəxsi kriptovalyutan sayılmadığı.",
-        "USDT-ni Safe Global-da 2-3 imza ilə saxlamağın əsas ideyası.",
-        "Kriptonu birjada və ya öz cüzdanında saxlamaq arasındakı fərqi düşünmək."
-      ],
-      "chapters": [],
-      "conclusion": "Qısa video bir mesaj verir: birjadakı balans sənin açarın deyil. Daha ətraflı müqayisə üçün eyni mövzudakı uzun videoya və kriptovalyuta haqqında başlanğıc dərsə baxa bilərsən. Bu yazı maliyyə qərarı vermir.",
-      "related": ["kriptonu-2027-de-harada-saxlamaq", "kriptovalyuta-nedir"]
-    },
-    {
-      "slug": "2027-de-internetden-pul-qazanmaq",
-      "title": "2027-də internetdən pul qazanmaq: Binance, DePIN və süni intellektlə 3 yol",
-      "seo_title": "2027-də internetdən pul qazanmaq: 3 real yol | BitkoinAz",
-      "description": "BitkoinAz videosu: 2027-də internetdən pul qazanmağın 3 yolu. Binance kampaniyaları, DePIN layihələri və süni intellektlə frilans. Gəlir zəmanəti yoxdur.",
-      "date": "2026-12-24",
-      "updated": "2026-12-28",
-      "youtube_id": "7OZSz-v3grg",
-      "youtube_title": "2027-də internetdən pul qazanmaq: 3 real yol #shorts",
-      "youtube_published": "2026-12-24T14:33:44+00:00",
-      "duration": "PT42S",
-      "duration_label": "0:42",
-      "format": "short",
-      "thumbnail": "https://i.ytimg.com/vi/7OZSz-v3grg/maxresdefault.jpg",
-      "thumbnail_alt": "BitkoinAz qısa videosunun üz şəkli: 2027-də internetdən pul qazanmağın 3 yolu",
-      "summary": [
-        "Bu qısa videoda BitkoinAz 2027-də internetdən pul qazanmaq üçün kliker və reklam izləmə saytlarını kənara qoymağı deyir. Əvəzində 3 yol göstərilir: rəsmi birja kampaniyaları, DePIN layihələri və süni intellektlə frilans.",
-        "Videoda Binance-də Learn and Earn, Launchpool və yeni istifadəçi Earn aksiyaları, Grass və Render kimi DePIN nümunələri, Azərbaycanda isə USDT ilə ödəniş almaq mövzusu keçir. Sonda xəbərdarlıq var: gündəlik yüksək faiz vəd edən saytlar qazanc yox, piramidadır."
-      ],
-      "learn": [
-        "Kliker və reklam izləmə saytlarının niyə əsas yol kimi göstərilmədiyi.",
-        "Binance-də Learn and Earn, Launchpool və Earn aksiyalarının nə olduğu.",
-        "Grass və Render kimi DePIN layihələrində boş internet və ya kompüter gücünün necə istifadə oluna biləcəyi.",
-        "Azərbaycanda PayPal çətinliyi səbəbindən bəzi frilans ödənişlərinin USDT ilə alındığı.",
-        "Gündəlik yüksək faiz vədinin niyə piramida işarəsi ola biləcəyi."
-      ],
-      "chapters": [],
-      "conclusion": "Videodakı 3 yol iş və ya kampaniya imkanı kimi təqdim olunur, sabit gəlir vədi kimi yox. Hər birja aksiyasının öz şərtləri var, DePIN və frilans isə vaxt və risk tələb edir. Yüksək gündəlik faiz vədi görəndə əvvəlcə piramida əlamətlərini yoxla.",
-      "related": ["piramida-ve-firildaq-layihelerini-tanimaq", "kriptovalyuta-nedir"]
+      "topic": "saxlama"
     },
     {
       "slug": "piramida-ve-firildaq-layihelerini-tanimaq",
@@ -125,19 +98,53 @@
         "1 dəqiqədə yoxlamaq üçün 4 işarə: yüksək zəmanətli gəlir, yüksək dəvət komissiyası, yalnız VÖEN və ofis, gizli sahiblər."
       ],
       "chapters": [
-        {"time": "00:00", "label": "Giriş: 500 dollar yatır, həftədə 50 dollar qazan vədi"},
-        {"time": "00:15", "label": "Bank faizi və piramida vədi: riyaziyyat nə deyir?"},
-        {"time": "00:51", "label": "İlk günlər pul haradan ödənilir?"},
-        {"time": "01:27", "label": "Piramida liderləri və referal komissiyaları"},
-        {"time": "01:56", "label": "VÖEN, ofis və lisenziya: görünən və gizli tərəf"},
-        {"time": "02:29", "label": "Piramida nə vaxt bağlanır?"},
-        {"time": "02:54", "label": "Pullar ölkədən necə çıxarılır?"},
-        {"time": "03:13", "label": "Ödəniş gecikməsi, panika və hüquqi məsuliyyət"},
-        {"time": "03:48", "label": "1 dəqiqədə yoxlama: 4 əsas işarə"},
-        {"time": "04:06", "label": "Nəticə və BitkoinAz"}
+        {
+          "time": "00:00",
+          "label": "Giriş: 500 dollar yatır, həftədə 50 dollar qazan vədi"
+        },
+        {
+          "time": "00:15",
+          "label": "Bank faizi və piramida vədi: riyaziyyat nə deyir?"
+        },
+        {
+          "time": "00:51",
+          "label": "İlk günlər pul haradan ödənilir?"
+        },
+        {
+          "time": "01:27",
+          "label": "Piramida liderləri və referal komissiyaları"
+        },
+        {
+          "time": "01:56",
+          "label": "VÖEN, ofis və lisenziya: görünən və gizli tərəf"
+        },
+        {
+          "time": "02:29",
+          "label": "Piramida nə vaxt bağlanır?"
+        },
+        {
+          "time": "02:54",
+          "label": "Pullar ölkədən necə çıxarılır?"
+        },
+        {
+          "time": "03:13",
+          "label": "Ödəniş gecikməsi, panika və hüquqi məsuliyyət"
+        },
+        {
+          "time": "03:48",
+          "label": "1 dəqiqədə yoxlama: 4 əsas işarə"
+        },
+        {
+          "time": "04:06",
+          "label": "Nəticə və BitkoinAz"
+        }
       ],
       "conclusion": "Piramida layihələri adlarını tez-tez dəyişir və real layihələrə bənzəyə bilər. Bank faizindən qat-qat yüksək zəmanətli gəlir, dost dəvətinə görə yüksək komissiya, lisenziyasız VÖEN və ofis, bir də gizli sahiblər görürsənsə, uzaq durmaq daha təhlükəsizdir. Lider olmağa razılaşmazdan əvvəl hüquqi məsuliyyəti də düşün. Bu video ümumi maarifləndirmə üçündür.",
-      "related": ["2027-de-internetden-pul-qazanmaq", "kriptovalyuta-nedir"]
+      "related": [
+        "kriptovalyuta-nedir",
+        "kriptonu-2027-de-harada-saxlamaq"
+      ],
+      "topic": "tehlukesizlik"
     },
     {
       "slug": "kriptovalyuta-nedir",
@@ -166,16 +173,41 @@
         "Kriptovalyutanın köçürmə və ödəniş üçün işləndiyi, amma qiymətin sürətlə dəyişə biləcəyi."
       ],
       "chapters": [
-        {"time": "00:00", "label": "Giriş: kriptovalyuta nədir?"},
-        {"time": "00:13", "label": "Adi pul və kriptovalyuta fərqi (Bank və P2P)"},
-        {"time": "00:35", "label": "Blokçeyn necə işləyir?"},
-        {"time": "01:00", "label": "Kriptovalyutanın dəyəri haradan gəlir? (21 milyon limit, mayninq, steykinq)"},
-        {"time": "01:21", "label": "Kripto cüzdan, şəxsi açar və 12/24 söz"},
-        {"time": "01:39", "label": "İstifadə sahələri və əsas risklər"},
-        {"time": "01:57", "label": "Yekun və BitkoinAz kanalı"}
+        {
+          "time": "00:00",
+          "label": "Giriş: kriptovalyuta nədir?"
+        },
+        {
+          "time": "00:13",
+          "label": "Adi pul və kriptovalyuta fərqi (Bank və P2P)"
+        },
+        {
+          "time": "00:35",
+          "label": "Blokçeyn necə işləyir?"
+        },
+        {
+          "time": "01:00",
+          "label": "Kriptovalyutanın dəyəri haradan gəlir? (21 milyon limit, mayninq, steykinq)"
+        },
+        {
+          "time": "01:21",
+          "label": "Kripto cüzdan, şəxsi açar və 12/24 söz"
+        },
+        {
+          "time": "01:39",
+          "label": "İstifadə sahələri və əsas risklər"
+        },
+        {
+          "time": "01:57",
+          "label": "Yekun və BitkoinAz kanalı"
+        }
       ],
       "conclusion": "Kriptovalyutanı başa düşmək üçün əvvəlcə bank, blokçeyn və cüzdan fərqini bilmək kifayətdir. 12 və ya 24 sözü heç kimlə paylaşma. Qiymətlər qalxıb-enə bilər, fırıldaqçılar da var. Əvvəlcə öyrən, araşdır və itirməyə hazır olmadığın pulu riskə atma.",
-      "related": ["kriptonu-2027-de-harada-saxlamaq", "piramida-ve-firildaq-layihelerini-tanimaq"]
+      "related": [
+        "kriptonu-2027-de-harada-saxlamaq",
+        "piramida-ve-firildaq-layihelerini-tanimaq"
+      ],
+      "topic": "baslangic"
     }
   ]
 }
