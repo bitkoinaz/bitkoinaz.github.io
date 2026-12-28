@@ -422,6 +422,39 @@
         "robots.txt": true, "sitemap.xml": true,
         "favicon.ico": true, "favicon.png": true, "apple-touch-icon.png": true
       };
+
+      var COUNTDOWN_CLOCK = '<svg class="offer-countdown-icon" width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.4v3.9l2.6 1.7"/></svg>';
+      function countdownState(expires) {
+        var raw = String(expires || "").trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
+        var parts = raw.split("-");
+        var y = Number(parts[0]);
+        var m = Number(parts[1]);
+        var d = Number(parts[2]);
+        var exp = new Date(y, m - 1, d);
+        if (exp.getFullYear() !== y || exp.getMonth() !== m - 1 || exp.getDate() !== d) return null;
+        var now = new Date();
+        var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        return Math.round((exp - today) / 86400000);
+      }
+      function countdownLabel(diff, language) {
+        if (diff > 3) return language === "en" ? diff + " days left" : diff + " gün qaldı";
+        if (diff >= 1) return language === "en" ? "Last " + diff + " days" : "Son " + diff + " gün";
+        if (diff === 0) return language === "en" ? "Last day" : "Son gün";
+        return language === "en" ? "Ended" : "Bitib";
+      }
+      function countdownClass(diff) {
+        if (diff > 3) return "offer-countdown";
+        if (diff >= 0) return "offer-countdown is-urgent";
+        return "offer-countdown is-expired";
+      }
+      function countdownHtml(item, language) {
+        if (!(item && item.details && item.details.enabled === true)) return "";
+        var diff = countdownState(item.details.expires);
+        if (diff == null) return "";
+        return '<span class="' + countdownClass(diff) + '">' + COUNTDOWN_CLOCK + "<span>" + esc(countdownLabel(diff, language)) + "</span></span>";
+      }
+
       function cleanSlug(raw) {
         var s = String(raw || "").trim().replace(/^\/+|\/+$/g, "").toLowerCase();
         if (!s || !/^[a-z0-9_-]+$/.test(s) || RESERVED_SLUGS[s]) return "";
@@ -434,7 +467,15 @@
         var cls = "offer-card reveal tilt" + (featured ? " is-featured" : "");
         var html = '<article class="' + cls + '" data-offer data-id="' + esc(normId(item.id)) + '" data-search="' + esc(search) + '">';
         html += '<div class="offer-visual">' + logoHtml(item.id, name, item.icon);
-        if (highlight) html += '<span class="offer-highlight">' + esc(highlight) + "</span>";
+        var countdown = countdownHtml(item, lang);
+        if (countdown) {
+          html += '<div class="offer-visual-right">';
+          if (highlight) html += '<span class="offer-highlight">' + esc(highlight) + "</span>";
+          html += countdown;
+          html += "</div>";
+        } else if (highlight) {
+          html += '<span class="offer-highlight">' + esc(highlight) + "</span>";
+        }
         html += "</div>";
         html += '<div class="offer-body"><div class="name-line"><h3>' + esc(name) + "</h3>" + tagHtml(t(item.badge, lang)) + "</div>";
         html += '<p class="bonus">' + bonusHtml(t(item.bonus, lang), highlight) + "</p>";
