@@ -4,13 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#0d1117">
+  <meta name="theme-color" content="#05070b">
   <meta name="description" content="BitkoinAz videosu: kriptovalyuta nədir, Bitcoin və blokçeyn necə işləyir, kripto cüzdan və 12/24 söz niyə vacibdir. Yeni başlayanlar üçün sadə izah.">
   <meta name="robots" content="index,follow">
   <title>Kriptovalyuta nədir? Bitcoin, blokçeyn və cüzdan | BitkoinAz</title>
   <link rel="canonical" href="https://bitkoinaz.github.io/blog/kriptovalyuta-nedir/">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d1117'/%3E%3Cpath fill='%230ecb81' d='M16 5.2l1.2 2.4 2.6.4-1.9 1.8.5 2.6L16 11.2 13.6 12.4l.5-2.6-1.9-1.8 2.6-.4L16 5.2zM8 16.5h16v2H8zm1 3.2h14v7.2a1.6 1.6 0 0 1-1.6 1.6H10.6A1.6 1.6 0 0 1 9 26.9V19.7zm6.2 0h1.6v8.8h-1.6z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/blog/blog.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/site.css">
   <meta property="og:locale" content="az_AZ">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="BitkoinAz">
@@ -95,28 +98,30 @@
 }
   </script>
 </head>
-<body>
+<body class="page-blog">
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
   <a class="skip" href="#content">Məzmuna keç</a>
   <header class="site-bar">
     <a class="site-name" href="/">BitkoinAz</a>
-    <nav class="site-nav" aria-label="Əsas menyu">
-      <a class="nav-link" href="/">Təkliflər</a>
-      <a class="blog-btn" href="/blog/">Blog</a>
-    </nav>
+    <a class="blog-btn" href="/blog/">Blog</a>
   </header>
-  <main id="content">
+  <div class="read-progress" aria-hidden="true"><span id="read-progress-bar"></span></div>
+  <main id="content" class="shell article-shell">
     <nav class="crumbs" aria-label="Səhifə yolu"><ol><li><a href="/">Ana səhifə</a></li><li><a href="/blog/">Blog</a></li><li><span aria-current="page">Kriptovalyuta nədir? Bitcoin, blokçeyn və cüzdan haqqında sadə izah</span></li></ol></nav>
-    <article>
-      <p class="meta"><time datetime="2026-12-21">21 dekabr 2026</time> · BitkoinAz · 2:07</p>
+    <article class="article-card article-hero reveal">
+      <p class="meta"><span class="chip">Başlanğıc</span> <time datetime="2026-12-21">21 dekabr 2026</time> · BitkoinAz · 2:07</p>
       <h1>Kriptovalyuta nədir? Bitcoin, blokçeyn və cüzdan haqqında sadə izah</h1>
       <p>Kriptovalyuta nədir, necə işləyir və adi puldan fərqi nədir? Bu videoda BitkoinAz mürəkkəb termin olmadan Bitcoin, blokçeyn, mayninq, steykinq, kripto cüzdan və təhlükəsizlik qaydalarını sıfırdan izah edir.</p>
       <p>Video bank köçürməsi ilə birbaşa köçürməni müqayisə edir, blokçeyni açıq dəftər kimi göstərir və Bitcoin-in 21 milyon limitindən danışır. Sonda qiymət dəyişməsi və fırıldaq riski xatırladılır.</p>
       <div class="video-wrap">
         <iframe src="https://www.youtube-nocookie.com/embed/iCzITr-Dp2M" title="Kriptovalyuta Nədir? Yeni Başlayanlar Üçün Sadə Dildə İzah (Bitkoin, Blokçeyn, Cüzdan)" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe>
       </div>
-      <p><a class="watch-link" href="https://www.youtube.com/watch?v=iCzITr-Dp2M">Videonu YouTube-da izlə</a></p>
+      <div class="article-actions">
+        <a class="watch-link" href="https://www.youtube.com/watch?v=iCzITr-Dp2M">Videonu YouTube-da izlə</a>
+        <button type="button" class="ghost-btn" data-copy-link>Keçidi kopyala</button>
+      </div>
       <h2>Bu videoda nə öyrənəcəksən</h2>
-      <ul>
+      <ul class="learn-list">
         <li>Bank vasitəçiliyi ilə kriptovalyuta köçürməsinin fərqi.</li>
         <li>Blokçeynin açıq dəftər kimi necə işlədiyi və niyə keçmiş yazını gizlicə dəyişməyin çətin olduğu.</li>
         <li>Bitcoin-in 21 milyon limitinin nə demək olduğu.</li>
@@ -137,10 +142,10 @@
       <h2>Yekun</h2>
       <p>Kriptovalyutanı başa düşmək üçün əvvəlcə bank, blokçeyn və cüzdan fərqini bilmək kifayətdir. 12 və ya 24 sözü heç kimlə paylaşma. Qiymətlər qalxıb-enə bilər, fırıldaqçılar da var. Əvvəlcə öyrən, araşdır və itirməyə hazır olmadığın pulu riskə atma.</p>
       <h2>Oxşar məqalələr</h2>
-      <ul class="links">
-        <li><a href="/blog/kriptonu-2027-de-harada-saxlamaq/">Kriptonu 2027-də harada saxlamaq lazımdır? Birja, MetaMask, Safe Global və Ledger</a></li>
-        <li><a href="/blog/piramida-ve-firildaq-layihelerini-tanimaq/">Piramida və fırıldaq layihələrini 1 dəqiqədə necə tanımaq olar</a></li>
-      </ul>
+      <div class="related-grid">
+        <a class="related-card tilt" href="/blog/kriptonu-2027-de-harada-saxlamaq/"><span>Saxlama</span><strong>Kriptonu 2027-də harada saxlamaq lazımdır? Birja, MetaMask, Safe Global və Ledger</strong></a>
+        <a class="related-card tilt" href="/blog/piramida-ve-firildaq-layihelerini-tanimaq/"><span>Təhlükəsizlik</span><strong>Piramida və fırıldaq layihələrini 1 dəqiqədə necə tanımaq olar</strong></a>
+      </div>
       <h2>Keçidlər</h2>
       <ul class="links">
         <li><a href="https://www.youtube.com/watch?v=iCzITr-Dp2M">YouTube videosu</a></li>
@@ -151,10 +156,11 @@
       <p class="note">Yeni dərslər üçün BitkoinAz YouTube kanalına abunə ol. Sualları Telegram qrupunda @bitkoinaz yaza bilərsən, xəbərlər isə @kriptoqraf kanalındadır.</p>
       <p class="disclaimer">Bu məqalə və video yalnız məlumat üçündür. Bu, maliyyə məsləhəti deyil. Kriptovalyuta risklidir və heç bir gəlir zəmanəti yoxdur.</p>
     </article>
-    <footer>
+    <footer class="site-footer">
       <p><a href="/blog/">Bütün məqalələr</a> · <a href="/">Ana səhifə</a></p>
     </footer>
   </main>
+  <script src="/assets/site.js" defer></script>
   <script data-goatcounter="https://bitkoinaz.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
