@@ -26,12 +26,12 @@
       "name": "Binance",
       "url": "https://www.binance.com/join?ref=EARN20",
       "bonus": {
-        "az": "Yalnız EARN20 referal kodu ilə bStocks-da $300 ticarət et və 15 USDC qazan",
-        "en": "Trade $300 in bStocks and get 15 USDC - Only with EARN20 referal code"
+        "az": "İndi Qoşul və 20 % refbek əldə et",
+        "en": "Get 20% refback"
       },
       "highlight": {
-        "az": "15 USDC",
-        "en": "15 USDC"
+        "az": "20%",
+        "en": "20%"
       },
       "badge": "",
       "icon": "icons/binance.svg",
