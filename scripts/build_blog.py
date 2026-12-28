@@ -203,7 +203,9 @@ def page_shell(
   <meta name="robots" content="index,follow">
   <title>{esc(title)}</title>
   <link rel="canonical" href="{esc(canonical)}">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d1117'/%3E%3Cpath fill='%230ecb81' d='M16 5.2l1.2 2.4 2.6.4-1.9 1.8.5 2.6L16 11.2 13.6 12.4l.5-2.6-1.9-1.8 2.6-.4L16 5.2zM8 16.5h16v2H8zm1 3.2h14v7.2a1.6 1.6 0 0 1-1.6 1.6H10.6A1.6 1.6 0 0 1 9 26.9V19.7zm6.2 0h1.6v8.8h-1.6z'/%3E%3C/svg%3E">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
@@ -271,7 +273,7 @@ def render_index(posts: list[dict]) -> str:
         "BitkoinAz bloqu: Azərbaycan dilində kriptovalyuta, Bitcoin, Binance və "
         "kripto təhlükəsizliyi haqqında video yazıları."
     )
-    og_image = posts[0]["thumbnail"] if posts else f"{SITE}/icons/youtube.svg"
+    og_image = f"{SITE}/assets/og-preview.png"
     if posts:
         cards = []
         for post in posts:
@@ -487,7 +489,7 @@ def render_post(post: dict, posts_by_slug: dict[str, dict]) -> str:
         description=post["description"],
         canonical=canonical,
         og_type="article",
-        og_image=post["thumbnail"],
+        og_image=post.get("thumbnail") or f"{SITE}/assets/og-preview.png",
         json_ld_data=posting,
         body=body,
         css_href="/blog/blog.css",
