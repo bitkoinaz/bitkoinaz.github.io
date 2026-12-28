@@ -672,6 +672,432 @@ COUNTDOWN_SCRIPT = r"""  <script>
   </script>
 """
 
+# ---------------------------------------------------------------------------
+# Ətraflı offer page: social preview description and branded OG image
+# ---------------------------------------------------------------------------
+
+OFFER_OG_SIZE = (1200, 630)
+OFFER_OG_FILENAME = "og-preview.png"
+FAVICON_PATH = ROOT / "favicon.png"
+FONT_BOLD_CANDIDATES = (
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+    "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf",
+    "C:/Windows/Fonts/arialbd.ttf",
+    "/Library/Fonts/Arial Bold.ttf",
+)
+FONT_REGULAR_CANDIDATES = (
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+    "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+    "C:/Windows/Fonts/arial.ttf",
+    "/Library/Fonts/Arial.ttf",
+)
+AZ_REQUIRED_CHARS = "əƏğĞıİöÖşŞüÜçÇ"
+
+
+def normalize_dashes(text: str) -> str:
+    """Replace long dashes (em dash, en dash, horizontal bar) with a short hyphen."""
+    for dash in ("\u2014", "\u2013", "\u2015", "\u2012"):
+        text = text.replace(dash, "-")
+    return text
+
+
+def _is_decorative(ch: str) -> bool:
+    import unicodedata
+
+    if ch in ("\u200d", "\ufe0e", "\ufe0f", "\u20e3"):
+        return True
+    category = unicodedata.category(ch)
+    if category in ("So", "Sk", "Cs", "Co", "Cn") and ch not in "$€£₼%":
+        return True
+    if category in ("Cc", "Cf") and ch not in "\n\t":
+        return True
+    return ord(ch) > 0xFFFF
+
+
+def strip_decorative(text: str) -> str:
+    """Remove emoji and other pictographs, keeping letters, digits and punctuation."""
+    cleaned = "".join(" " if _is_decorative(ch) else ch for ch in str(text or ""))
+    cleaned = re.sub(r"[ \t]+", " ", cleaned)
+    cleaned = re.sub(r" *\n *", "\n", cleaned)
+    return cleaned.strip()
+
+
+def _strip_list_marker(line: str) -> str:
+    line = re.sub(r"^\s*(?:[-*•·▪◦‣]|\d+[.)])\s+", "", line)
+    return line.strip(" -•·|").strip()
+
+
+def _is_heading_line(line: str) -> bool:
+    """A short label line such as 'Bonuslar:' that carries no information itself."""
+    return line.endswith(":") and len(line) <= 32 and len(line.split()) <= 4
+
+
+def offer_about_pieces(about: object) -> list[str]:
+    """Turn the multi-line 'about' text into clean pieces without emoji headers."""
+    text = normalize_dashes(str(about or "")).replace("\r\n", "\n").replace("\r", "\n")
+    pieces: list[str] = []
+    for raw_line in text.split("\n"):
+        line = _strip_list_marker(strip_decorative(raw_line))
+        if not line:
+            continue
+        if _is_heading_line(line):
+            continue
+        # "Bonuslar: Hər xərclədiyin ..." on one line - drop the leading label.
+        label = re.match(r"^([^:]{1,32}):\s+(.+)$", line)
+        if label and len(label.group(1).split()) <= 3 and not re.search(r"\d", label.group(1)):
+            line = label.group(2).strip()
+        if line:
+            pieces.append(line)
+    return pieces
+
+
+def _shorten(text: str, limit: int) -> str:
+    text = text.strip()
+    if len(text) <= limit:
+        return text
+    cut = text[: max(1, limit - 3)]
+    space = cut.rfind(" ")
+    if space >= limit * 0.6:
+        cut = cut[:space]
+    return cut.rstrip(" ,;:-.") + "..."
+
+
+def offer_social_description(name: str, amount: str, payout: str, expires: str, about: str, fallback: str) -> str:
+    """Single-line summary (~140-180 chars) for description / og:description."""
+    parts: list[str] = []
+    if amount:
+        parts.append(f"Bonus: {normalize_dashes(amount)}")
+    if expires:
+        parts.append(f"Bitmə tarixi: {expires}")
+    if payout:
+        parts.append(f"Ödəniş: {normalize_dashes(payout)}")
+    for piece in offer_about_pieces(about):
+        piece = piece.rstrip(" .;")
+        if piece:
+            parts.append(piece)
+    if not parts:
+        fb = " ".join(strip_decorative(normalize_dashes(fallback)).split())
+        parts.append(fb or f"{name} bonusu")
+    summary = ". ".join(part.strip() for part in parts if part.strip())
+    summary = " ".join(summary.split())
+    if summary and summary[-1] not in ".!?":
+        summary += "."
+    summary = _shorten(summary, 180)
+    return summary.replace("\u2014", "-")
+
+
+def offer_preview_version(slug: str, item: dict, details: dict) -> str:
+    import hashlib
+
+    payload = {
+        "slug": slug,
+        "name": az_text(item.get("name")),
+        "highlight": az_text(item.get("highlight")),
+        "bonus": az_text(item.get("bonus")),
+        "amount": str(details.get("amount") or "").strip(),
+        "payout": str(details.get("payout") or "").strip(),
+        "expires": str(details.get("expires") or "").strip(),
+        "about": str(details.get("about") or "").strip(),
+    }
+    blob = json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    return hashlib.sha256(blob).hexdigest()[:8]
+
+
+def _find_font(candidates: tuple[str, ...], bold: bool) -> str:
+    from PIL import ImageFont
+
+    tried = list(candidates)
+    for path in tried:
+        if not Path(path).exists():
+            continue
+        try:
+            font = ImageFont.truetype(path, 40)
+            if all(_font_has_glyph(font, ch) for ch in AZ_REQUIRED_CHARS):
+                return path
+        except OSError:
+            continue
+    kind = "Bold" if bold else "Regular"
+    die(
+        "no TrueType font with Azerbaijani glyphs found for offer preview images "
+        f"({kind}). Install fonts-dejavu-core."
+    )
+    return ""
+
+
+def _font_has_glyph(font, ch: str) -> bool:
+    """True if the font draws ch differently from its .notdef box."""
+    try:
+        missing = bytes(font.getmask("\U0010FFFD"))
+        glyph = bytes(font.getmask(ch))
+    except Exception:
+        return True
+    if not any(glyph):
+        return False
+    return glyph != missing
+
+
+class _GlyphFilter:
+    def __init__(self, font) -> None:
+        self.font = font
+        self.cache: dict[str, bool] = {}
+
+    def __call__(self, text: str) -> str:
+        out = []
+        for ch in strip_decorative(normalize_dashes(str(text or ""))):
+            if ch.isspace():
+                out.append(" ")
+                continue
+            ok = self.cache.get(ch)
+            if ok is None:
+                ok = _font_has_glyph(self.font, ch)
+                self.cache[ch] = ok
+            if ok:
+                out.append(ch)
+        return " ".join("".join(out).split())
+
+
+def _wrap_lines(draw, text: str, font, max_width: int, max_lines: int) -> list[str]:
+    words = text.split()
+    lines: list[str] = []
+    current = ""
+    for word in words:
+        candidate = f"{current} {word}".strip()
+        if draw.textlength(candidate, font=font) <= max_width or not current:
+            current = candidate
+        else:
+            lines.append(current)
+            current = word
+    if current:
+        lines.append(current)
+    if len(lines) > max_lines:
+        lines = lines[:max_lines]
+        last = lines[-1]
+        while last and draw.textlength(last + "...", font=font) > max_width:
+            last = last[:-1].rstrip()
+        lines[-1] = last.rstrip(" ,;:-.") + "..."
+    # Break overlong single words if needed.
+    fixed: list[str] = []
+    for line in lines:
+        while draw.textlength(line, font=font) > max_width and len(line) > 1:
+            line = line[:-1]
+        fixed.append(line)
+    return fixed
+
+
+def _radial_glow(size: tuple[int, int], center: tuple[float, float], radius: float, color: tuple[int, int, int], alpha: int):
+    from PIL import Image
+
+    w, h = size
+    small_w, small_h = w // 6, h // 6
+    glow = Image.new("L", (small_w, small_h), 0)
+    px = glow.load()
+    cx, cy = center[0] / 6, center[1] / 6
+    r = radius / 6
+    for y in range(small_h):
+        for x in range(small_w):
+            d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5 / r
+            if d < 1:
+                px[x, y] = int(alpha * (1 - d) ** 2)
+    glow = glow.resize(size, Image.BICUBIC)
+    layer = Image.new("RGBA", size, color + (0,))
+    layer.putalpha(glow)
+    return layer
+
+
+def _rounded_icon(size: int):
+    from PIL import Image, ImageDraw
+
+    if not FAVICON_PATH.exists():
+        return None
+    icon = Image.open(FAVICON_PATH).convert("RGBA")
+    scale = 4
+    big = size * scale
+    icon = icon.resize((big, big), Image.LANCZOS)
+    mask = Image.new("L", (big, big), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, big - 1, big - 1), radius=int(big * 0.24), fill=255)
+    icon.putalpha(mask)
+    return icon.resize((size, size), Image.LANCZOS)
+
+
+def render_offer_og_image(slug: str, item: dict, details: dict, target: Path) -> None:
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+    except ImportError:
+        die("Pillow is required to generate offer preview images (python3 -m pip install Pillow)")
+
+    width, height = OFFER_OG_SIZE
+    bold_path = _find_font(FONT_BOLD_CANDIDATES, True)
+    regular_path = _find_font(FONT_REGULAR_CANDIDATES, False)
+
+    def bold(size: int):
+        return ImageFont.truetype(bold_path, size)
+
+    def regular(size: int):
+        return ImageFont.truetype(regular_path, size)
+
+    name = az_text(item.get("name")) or slug
+    amount = str(details.get("amount") or "").strip()
+    payout = str(details.get("payout") or "").strip()
+    expires = format_expiry(details.get("expires"))
+    highlight = az_text(item.get("highlight"))
+    about = str(details.get("about") or "")
+
+    # Background: deep green-black vertical gradient.
+    img = Image.new("RGBA", (width, height), (7, 11, 16, 255))
+    top = (10, 21, 16)
+    bottom = (6, 10, 14)
+    grad = Image.new("RGBA", (1, height))
+    for y in range(height):
+        t = y / (height - 1)
+        grad.putpixel((0, y), tuple(int(top[i] + (bottom[i] - top[i]) * t) for i in range(3)) + (255,))
+    img = grad.resize((width, height))
+    img = Image.alpha_composite(img, _radial_glow((width, height), (60, 0), 760, (34, 197, 94), 70))
+    img = Image.alpha_composite(img, _radial_glow((width, height), (1200, 630), 700, (234, 179, 8), 58))
+    img = Image.alpha_composite(img, _radial_glow((width, height), (1080, 20), 480, (34, 197, 94), 26))
+
+    grid = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(grid)
+    for x in range(0, width, 48):
+        gd.line((x, 0, x, height), fill=(255, 255, 255, 8))
+    for y in range(0, height, 48):
+        gd.line((0, y, width, y), fill=(255, 255, 255, 8))
+    mask = Image.new("L", (width // 6, height // 6), 0)
+    md = ImageDraw.Draw(mask)
+    mw, mh = mask.size
+    for yy in range(mh):
+        for xx in range(mw):
+            d = (((xx - mw / 2) / (mw * 0.62)) ** 2 + ((yy - mh / 2) / (mh * 0.62)) ** 2) ** 0.5
+            md.point((xx, yy), fill=int(255 * max(0.0, 1 - d)))
+    mask = mask.resize((width, height), Image.BICUBIC)
+    from PIL import ImageChops
+    grid.putalpha(ImageChops.multiply(grid.getchannel("A"), mask))
+    img = Image.alpha_composite(img, grid)
+
+    draw = ImageDraw.Draw(img, "RGBA")
+    draw.rounded_rectangle((22, 22, width - 23, height - 23), radius=28, outline=(255, 255, 255, 20), width=2)
+
+    # Top-left brand.
+    icon = _rounded_icon(76)
+    brand_x = 92
+    if icon is not None:
+        img.paste(icon, (brand_x, 62), icon)
+    text_x = brand_x + (76 + 20 if icon is not None else 0)
+    brand_font = bold(40)
+    draw.text((text_x, 64), "Bitkoin", font=brand_font, fill=(245, 200, 66, 255))
+    bit_w = draw.textlength("Bitkoin", font=brand_font)
+    draw.text((text_x + bit_w, 64), "Az", font=brand_font, fill=(34, 197, 94, 255))
+    url_font = regular(21)
+    draw.text((text_x + 2, 114), f"bitkoinaz.github.io/{slug}", font=url_font, fill=(159, 176, 195, 255))
+
+    check_font = bold(40)
+    glyph_bold = _GlyphFilter(check_font)
+    glyph_regular = _GlyphFilter(regular(24))
+
+    # Top-right pill.
+    pill_text = glyph_bold(f"Bitmə tarixi: {expires}") if expires else "Eksklüziv təklif"
+    pill_font = bold(22)
+    pill_w = draw.textlength(pill_text, font=pill_font)
+    pill_right = width - 92
+    pill_left = pill_right - pill_w - 52
+    pill_layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ImageDraw.Draw(pill_layer).rounded_rectangle(
+        (pill_left, 74, pill_right, 122), radius=24, fill=(234, 179, 8, 28), outline=(234, 179, 8, 120), width=2
+    )
+    img.alpha_composite(pill_layer)
+    draw = ImageDraw.Draw(img, "RGBA")
+    draw.ellipse((pill_left + 20, 93, pill_left + 32, 105), fill=(245, 200, 66, 255))
+    draw.text((pill_left + 40, 98), pill_text, font=pill_font, fill=(245, 220, 140, 255), anchor="lm")
+
+    # Main content.
+    left = 96
+    max_width = width - left - 96
+    title = glyph_bold(name) or slug.upper()
+    title_size = 92
+    while title_size > 52:
+        title_font = bold(title_size)
+        if len(_wrap_lines(draw, title, title_font, max_width, 99)) <= 2:
+            break
+        title_size -= 4
+    title_font = bold(title_size)
+    title_lines = _wrap_lines(draw, title, title_font, max_width, 2)
+    if len(title_lines) > 1 and title_size > 58:
+        # Two-line titles use a slightly smaller size so the subtitle keeps its 2 lines above the chips.
+        title_size = 58
+        title_font = bold(title_size)
+        title_lines = _wrap_lines(draw, title, title_font, max_width, 2)
+
+    bonus_value = glyph_bold(amount or highlight)
+    bonus_line = f"Bonus: {bonus_value}" if amount else bonus_value
+    bonus_font = bold(46)
+
+    pieces = [glyph_regular(p) for p in offer_about_pieces(about)]
+    pieces = [p for p in pieces if p]
+    if not pieces:
+        fb = glyph_regular(az_text(item.get("bonus")))
+        if fb:
+            pieces = [fb]
+    subtitle = ".  ".join(piece.rstrip(".") for piece in pieces)
+    sub_font = regular(29)
+
+    y = 196 if len(title_lines) == 1 else 168
+    for line in title_lines:
+        draw.text((left, y), line, font=title_font, fill=(255, 255, 255, 255))
+        y += int(title_size * 1.12)
+    y += 14
+    if bonus_line:
+        bsize = 46
+        while bsize > 28 and draw.textlength(bonus_line, font=bold(bsize)) > max_width:
+            bsize -= 2
+        bonus_font = bold(bsize)
+        draw.text((left, y), bonus_line, font=bonus_font, fill=(34, 197, 94, 255))
+        y += int(bsize * 1.3) + 6
+    if subtitle:
+        for line in _wrap_lines(draw, subtitle, sub_font, max_width, 2):
+            if y + 36 > 504:
+                break
+            draw.text((left, y), line, font=sub_font, fill=(201, 212, 224, 255))
+            y += 40
+
+    # Bottom chips.
+    chips: list[tuple[str, tuple[int, int, int]]] = []
+    if amount:
+        chips.append((f"Bonus: {glyph_bold(amount)}", (34, 197, 94)))
+    elif highlight:
+        chips.append((glyph_bold(highlight), (34, 197, 94)))
+    if payout:
+        chips.append((f"Müddət: {glyph_bold(payout)}", (245, 200, 66)))
+    if expires:
+        chips.append((f"Son tarix: {expires}", (125, 255, 196)))
+    if not chips:
+        chips.append(("BitkoinAz eksklüziv təklifi", (34, 197, 94)))
+    chip_font = bold(24)
+    x = left
+    chip_top, chip_bottom = 512, 566
+    for text, color in chips[:3]:
+        tw = draw.textlength(text, font=chip_font)
+        cw = tw + 64
+        if x + cw > width - 80:
+            break
+        chip_layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        ImageDraw.Draw(chip_layer).rounded_rectangle(
+            (x, chip_top, x + cw, chip_bottom), radius=27, fill=(10, 18, 14, 190), outline=color + (130,), width=2
+        )
+        img.alpha_composite(chip_layer)
+        draw = ImageDraw.Draw(img, "RGBA")
+        cy = (chip_top + chip_bottom) // 2
+        draw.ellipse((x + 24, cy - 6, x + 36, cy + 6), fill=color + (255,))
+        draw.text((x + 48, cy), text, font=chip_font, fill=(238, 243, 248, 255), anchor="lm")
+        x += cw + 16
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    img.convert("RGB").save(target, format="PNG", optimize=True)
+
+
+
 def render_offer_page(slug: str, item: dict, details: dict) -> str:
     name = az_text(item.get("name")) or slug
     amount = str(details.get("amount") or "").strip()
@@ -691,10 +1117,9 @@ def render_offer_page(slug: str, item: dict, details: dict) -> str:
     canonical = f"{SITE}/{slug}/"
     title_bit = amount or highlight
     title = f"{name} - {title_bit} | BitkoinAz" if title_bit else f"{name} | BitkoinAz"
-    description = about.splitlines()[0].strip() if about else (subtitle or f"{name} bonusu")
-    if len(description) > 180:
-        description = description[:177].rstrip() + "..."
-    og_image = f"{SITE}/assets/og-preview.png"
+    description = offer_social_description(name, amount, payout, expires, about, subtitle)
+    preview_version = offer_preview_version(slug, item, details)
+    og_image = f"{SITE}/{slug}/{OFFER_OG_FILENAME}?v={preview_version}"
     icon = offer_icon_src(item.get("icon"))
     letter = (name[:1] or "?").upper()
     if icon:
@@ -766,10 +1191,38 @@ def render_offer_page(slug: str, item: dict, details: dict) -> str:
   <meta property="og:description" content="{esc(description)}">
   <meta property="og:url" content="{esc(canonical)}">
   <meta property="og:image" content="{esc(og_image)}">
+  <meta property="og:image:secure_url" content="{esc(og_image)}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{esc(title)}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{esc(title)}">
   <meta name="twitter:description" content="{esc(description)}">
   <meta name="twitter:image" content="{esc(og_image)}">
+  <script type="application/ld+json">
+  {{
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "name": {json.dumps(title, ensure_ascii=False)},
+    "description": {json.dumps(description, ensure_ascii=False)},
+    "url": {json.dumps(canonical, ensure_ascii=False)},
+    "inLanguage": "az",
+    "image": {json.dumps(og_image, ensure_ascii=False)},
+    "primaryImageOfPage": {{
+      "@type": "ImageObject",
+      "url": {json.dumps(og_image, ensure_ascii=False)},
+      "width": 1200,
+      "height": 630
+    }},
+    "publisher": {{
+      "@type": "Organization",
+      "name": "BitkoinAz",
+      "url": "{SITE}/",
+      "logo": "{SITE}/favicon.png"
+    }}
+  }}
+  </script>
 </head>
 <body class="page-landing">
   <canvas id="fx-canvas" aria-hidden="true"></canvas>
@@ -828,9 +1281,10 @@ def cleanup_offer_pages(previous: list[str], current: list[str]) -> None:
         folder = ROOT / slug
         if not folder.is_dir() or folder.resolve().parent != ROOT.resolve():
             continue
-        index = folder / "index.html"
-        if index.exists():
-            index.unlink()
+        for generated in ("index.html", OFFER_OG_FILENAME):
+            path = folder / generated
+            if path.exists():
+                path.unlink()
         try:
             folder.rmdir()
         except OSError:
@@ -845,6 +1299,7 @@ def build_offer_pages() -> list[str]:
         folder = ROOT / slug
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "index.html").write_text(render_offer_page(slug, item, details), encoding="utf-8")
+        render_offer_og_image(slug, item, details, folder / OFFER_OG_FILENAME)
     cleanup_offer_pages(previous, current)
     write_generated_offers(current)
     return current
