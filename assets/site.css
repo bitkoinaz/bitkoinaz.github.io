@@ -1171,3 +1171,87 @@ body.no-blog-pulse .blog-btn {
     transition: none;
   }
 }
+
+/* Ətraflı offer page: Linklər block and inline links inside Haqqında */
+.offer-links-card {
+  margin-top: 18px;
+}
+.offer-links-card h2 {
+  margin: 0 0 14px;
+  font-family: Manrope, "Segoe UI", sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.offer-links-list {
+  display: grid;
+  gap: 10px;
+}
+.offer-link-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 54px;
+  padding: 12px 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(34, 197, 94, 0.28);
+  background: rgba(34, 197, 94, 0.06);
+  color: #e8fdf1;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.4;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+.offer-link-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.offer-link-arrow {
+  flex: 0 0 auto;
+  color: #4ade80;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+.offer-link-item:hover {
+  transform: translateY(-2px);
+  border-color: rgba(74, 222, 128, 0.7);
+  background: rgba(34, 197, 94, 0.12);
+  box-shadow: 0 10px 28px rgba(34, 197, 94, 0.18);
+}
+.offer-link-item:hover .offer-link-arrow {
+  color: #86efac;
+  transform: translate(2px, -2px);
+}
+.offer-link-item:focus-visible {
+  outline: 2px solid #4ade80;
+  outline-offset: 2px;
+}
+.offer-inline-link {
+  color: #4ade80;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: rgba(74, 222, 128, 0.45);
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+  transition: color 0.2s ease, text-decoration-color 0.2s ease;
+}
+.offer-inline-link:hover {
+  color: #86efac;
+  text-decoration-color: #86efac;
+}
+.offer-inline-link:focus-visible {
+  outline: 2px solid #4ade80;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+@media (max-width: 560px) {
+  .offer-links-card h2 {
+    font-size: 21px;
+  }
+  .offer-link-item {
+    min-height: 52px;
+    padding: 12px 14px;
+    font-size: 15px;
+  }
+}
