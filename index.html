@@ -416,6 +416,17 @@
         try { return JSON.parse(document.getElementById("offers-fallback").textContent); }
         catch (err) { return null; }
       }
+      var RESERVED_SLUGS = {
+        admin: true, blog: true, assets: true, icons: true, scripts: true,
+        ".github": true, ".git": true, index: true,
+        "robots.txt": true, "sitemap.xml": true,
+        "favicon.ico": true, "favicon.png": true, "apple-touch-icon.png": true
+      };
+      function cleanSlug(raw) {
+        var s = String(raw || "").trim().replace(/^\/+|\/+$/g, "").toLowerCase();
+        if (!s || !/^[a-z0-9_-]+$/.test(s) || RESERVED_SLUGS[s]) return "";
+        return s;
+      }
       function offerCard(item, claimLabel, featured) {
         var name = t(item.name, lang);
         var search = (name + " " + t(item.bonus, lang)).toLowerCase();
@@ -427,7 +438,14 @@
         html += "</div>";
         html += '<div class="offer-body"><div class="name-line"><h3>' + esc(name) + "</h3>" + tagHtml(t(item.badge, lang)) + "</div>";
         html += '<p class="bonus">' + bonusHtml(t(item.bonus, lang), highlight) + "</p>";
-        html += claimHtml(item.url, name, claimLabel, true, item.id, featured);
+        var detailsSlug = item && item.details && item.details.enabled === true ? cleanSlug(item.details.slug) : "";
+        if (detailsSlug) {
+          html += '<div class="offer-actions">' +
+            claimHtml(item.url, name, claimLabel, true, item.id, featured) +
+            '<a class="details-btn" href="/' + esc(detailsSlug) + '/">Ətraflı</a></div>';
+        } else {
+          html += claimHtml(item.url, name, claimLabel, true, item.id, featured);
+        }
         return html + "</div></article>";
       }
       function applyOfferSearch() {
