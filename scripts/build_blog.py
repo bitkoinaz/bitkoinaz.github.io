@@ -1,0 +1,482 @@
+#!/usr/bin/env python3
+"""Build static blog pages and sitemap.xml from blog/posts.json.
+
+GitHub Pages serves the committed HTML as-is. Run this script after editing
+posts.json, then commit the generated files.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import re
+import sys
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+POSTS_PATH = ROOT / "blog" / "posts.json"
+SITE = "https://bitkoinaz.github.io"
+CHANNEL_URL = "https://www.youtube.com/@bitkoinaz"
+TELEGRAM_CHANNEL = "https://t.me/kriptoqraf"
+TELEGRAM_GROUP = "https://t.me/bitkoinaz"
+BLOCKED_VIDEO_IDS = {
+    "AVD-_ZyxWIo",
+    "L4SvMuCgzlc",
+    "Mj6Ilwokiss",
+    "JtQfz0ZFIC4",
+    "ZyL5pMj6Imw",
+}
+EM_DASH = "\u2014"
+SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+YT_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
+MONTHS_AZ = {
+    1: "yanvar",
+    2: "fevral",
+    3: "mart",
+    4: "aprel",
+    5: "may",
+    6: "iyun",
+    7: "iyul",
+    8: "avqust",
+    9: "sentyabr",
+    10: "oktyabr",
+    11: "noyabr",
+    12: "dekabr",
+}
+
+
+def die(message: str) -> None:
+    print(f"build_blog.py: {message}", file=sys.stderr)
+    raise SystemExit(1)
+
+
+def esc(value: object) -> str:
+    return html.escape(str(value), quote=True)
+
+
+def check_no_em_dash(label: str, value: object) -> None:
+    text = json.dumps(value, ensure_ascii=False) if not isinstance(value, str) else value
+    if EM_DASH in text:
+        die(f"{label} contains a long em dash. Use a short hyphen instead.")
+
+
+def format_az_date(iso_date: str) -> str:
+    parsed = date.fromisoformat(iso_date)
+    return f"{parsed.day} {MONTHS_AZ[parsed.month]} {parsed.year}"
+
+
+def load_posts() -> list[dict]:
+    if not POSTS_PATH.exists():
+        die(f"missing {POSTS_PATH.relative_to(ROOT)}")
+    data = json.loads(POSTS_PATH.read_text(encoding="utf-8"))
+    posts = data.get("posts")
+    if not isinstance(posts, list):
+        die("blog/posts.json must contain a posts array")
+    check_no_em_dash("blog/posts.json", data)
+    seen = set()
+    cleaned = []
+    for index, post in enumerate(posts):
+        if not isinstance(post, dict):
+            die(f"posts[{index}] must be an object")
+        slug = str(post.get("slug") or "").strip()
+        youtube_id = str(post.get("youtube_id") or "").strip()
+        if not SLUG_RE.match(slug):
+            die(f"posts[{index}] has an invalid slug: {slug!r}")
+        if slug in seen:
+            die(f"duplicate slug: {slug}")
+        seen.add(slug)
+        if not YT_ID_RE.match(youtube_id):
+            die(f"{slug}: youtube_id must be an 11-character YouTube id")
+        if youtube_id in BLOCKED_VIDEO_IDS:
+            die(f"{slug}: video {youtube_id} is scheduled or not public yet")
+        required = [
+            "title",
+            "seo_title",
+            "description",
+            "date",
+            "youtube_title",
+            "youtube_published",
+            "duration",
+            "thumbnail",
+            "thumbnail_alt",
+            "summary",
+            "learn",
+            "conclusion",
+        ]
+        for key in required:
+            if key not in post or post[key] in ("", None, []):
+                die(f"{slug}: missing {key}")
+        if not isinstance(post["summary"], list) or not (2 <= len(post["summary"]) <= 4):
+            die(f"{slug}: summary must contain 2-4 sentences or paragraphs")
+        if not isinstance(post["learn"], list) or not post["learn"]:
+            die(f"{slug}: learn must be a non-empty list")
+        related = post.get("related") or []
+        if related and not isinstance(related, list):
+            die(f"{slug}: related must be a list of slugs")
+        date.fromisoformat(str(post["date"]))
+        if post.get("updated"):
+            date.fromisoformat(str(post["updated"]))
+        cleaned.append(post)
+    slugs = {post["slug"] for post in cleaned}
+    for post in cleaned:
+        for related in post.get("related") or []:
+            if related not in slugs:
+                die(f"{post['slug']}: related slug not found: {related}")
+            if related == post["slug"]:
+                die(f"{post['slug']}: related cannot point to itself")
+    cleaned.sort(key=lambda item: item["date"], reverse=True)
+    return cleaned
+
+
+def json_ld(payload: object) -> str:
+    dumped = json.dumps(payload, ensure_ascii=False, indent=2)
+    return dumped.replace("<", "\\u003c")
+
+
+def verification_comment() -> str:
+    return (
+        "  <!-- Google Search Console: paste the verification meta tag from Search Console here.\n"
+        "       Example shape only, do not invent a code:\n"
+        '       <meta name="google-site-verification" content="PASTE_CODE_FROM_SEARCH_CONSOLE"> -->'
+    )
+
+
+def page_shell(
+    *,
+    title: str,
+    description: str,
+    canonical: str,
+    og_type: str,
+    og_image: str,
+    json_ld_data: object,
+    body: str,
+    css_href: str,
+) -> str:
+    return f"""<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0d1117">
+  <meta name="description" content="{esc(description)}">
+  <meta name="robots" content="index,follow">
+  <title>{esc(title)}</title>
+  <link rel="canonical" href="{esc(canonical)}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d1117'/%3E%3Cpath fill='%230ecb81' d='M16 5.2l1.2 2.4 2.6.4-1.9 1.8.5 2.6L16 11.2 13.6 12.4l.5-2.6-1.9-1.8 2.6-.4L16 5.2zM8 16.5h16v2H8zm1 3.2h14v7.2a1.6 1.6 0 0 1-1.6 1.6H10.6A1.6 1.6 0 0 1 9 26.9V19.7zm6.2 0h1.6v8.8h-1.6z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{esc(css_href)}">
+  <meta property="og:locale" content="az_AZ">
+  <meta property="og:type" content="{esc(og_type)}">
+  <meta property="og:site_name" content="BitkoinAz">
+  <meta property="og:title" content="{esc(title)}">
+  <meta property="og:description" content="{esc(description)}">
+  <meta property="og:url" content="{esc(canonical)}">
+  <meta property="og:image" content="{esc(og_image)}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{esc(title)}">
+  <meta name="twitter:description" content="{esc(description)}">
+  <meta name="twitter:image" content="{esc(og_image)}">
+{verification_comment()}
+  <script type="application/ld+json">
+{json_ld(json_ld_data)}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#content">Məzmuna keç</a>
+  <header class="site-bar">
+    <a class="site-name" href="/">BitkoinAz</a>
+    <nav class="site-nav" aria-label="Əsas menyu">
+      <a class="nav-link" href="/">Təkliflər</a>
+      <a class="blog-btn" href="/blog/">Blog</a>
+    </nav>
+  </header>
+  {body}
+  <script data-goatcounter="https://bitkoinaz.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
+"""
+
+
+def crumbs(items: list[tuple[str, str | None]]) -> str:
+    parts = []
+    for label, href in items:
+        if href:
+            parts.append(f'<li><a href="{esc(href)}">{esc(label)}</a></li>')
+        else:
+            parts.append(f"<li><span aria-current=\"page\">{esc(label)}</span></li>")
+    return '<nav class="crumbs" aria-label="Səhifə yolu"><ol>' + "".join(parts) + "</ol></nav>"
+
+
+def breadcrumb_ld(items: list[tuple[str, str]]) -> dict:
+    return {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {
+                "@type": "ListItem",
+                "position": index,
+                "name": name,
+                "item": url,
+            }
+            for index, (name, url) in enumerate(items, start=1)
+        ],
+    }
+
+
+def render_index(posts: list[dict]) -> str:
+    canonical = f"{SITE}/blog/"
+    title = "BitkoinAz Blog: kriptovalyuta, Bitcoin və Binance dərsləri"
+    description = (
+        "BitkoinAz bloqu: Azərbaycan dilində kriptovalyuta, Bitcoin, Binance və "
+        "kripto təhlükəsizliyi haqqında video yazıları."
+    )
+    og_image = posts[0]["thumbnail"] if posts else f"{SITE}/icons/youtube.svg"
+    if posts:
+        cards = []
+        for post in posts:
+            href = f"/blog/{post['slug']}/"
+            cards.append(
+                f"""<a class="post-card" href="{esc(href)}">
+        <img src="{esc(post['thumbnail'])}" alt="{esc(post['thumbnail_alt'])}" width="1280" height="720">
+        <div>
+          <p class="meta"><time datetime="{esc(post['date'])}">{esc(format_az_date(post['date']))}</time> · {esc(post.get('duration_label') or '')}</p>
+          <h2>{esc(post['title'])}</h2>
+          <p>{esc(post['description'])}</p>
+          <span class="more">Məqaləni oxu</span>
+        </div>
+      </a>"""
+            )
+        listing = '<div class="post-list">\n      ' + "\n      ".join(cards) + "\n    </div>"
+    else:
+        listing = """<div class="empty">
+      <h2>Hələ məqalə yoxdur</h2>
+      <p>Yeni video yazıları burada görünəcək. Bu arada BitkoinAz YouTube kanalına və Telegram icmasına baxa bilərsən.</p>
+      <p><a class="watch-link" href="https://www.youtube.com/@bitkoinaz">YouTube kanalı</a></p>
+    </div>"""
+
+    body = f"""<main id="content">
+    {crumbs([("Ana səhifə", "/"), ("Blog", None)])}
+    <h1>BitkoinAz Blog</h1>
+    <p class="lead">Azərbaycan dilində kriptovalyuta, Bitcoin və Binance haqqında sadə video yazıları. Hər məqalədə videonun özü, qısa izah və faydalı keçidlər var.</p>
+    {listing}
+    <footer>
+      <p><a href="{CHANNEL_URL}">YouTube</a> · <a href="{TELEGRAM_CHANNEL}">Telegram kanalı @kriptoqraf</a> · <a href="{TELEGRAM_GROUP}">Telegram qrupu @bitkoinaz</a></p>
+    </footer>
+  </main>"""
+
+    blog_ld = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "Blog",
+                "@id": canonical,
+                "name": "BitkoinAz Blog",
+                "description": description,
+                "url": canonical,
+                "inLanguage": "az",
+                "publisher": {
+                    "@type": "Organization",
+                    "name": "BitkoinAz",
+                    "url": SITE + "/",
+                },
+                "blogPost": [
+                    {
+                        "@type": "BlogPosting",
+                        "headline": post["title"],
+                        "url": f"{SITE}/blog/{post['slug']}/",
+                        "datePublished": post["date"],
+                    }
+                    for post in posts
+                ],
+            },
+            breadcrumb_ld([("Ana səhifə", SITE + "/"), ("Blog", canonical)]),
+        ],
+    }
+    return page_shell(
+        title=title,
+        description=description,
+        canonical=canonical,
+        og_type="website",
+        og_image=og_image,
+        json_ld_data=blog_ld,
+        body=body,
+        css_href="/blog/blog.css",
+    )
+
+
+def render_post(post: dict, posts_by_slug: dict[str, dict]) -> str:
+    slug = post["slug"]
+    canonical = f"{SITE}/blog/{slug}/"
+    youtube_url = f"https://www.youtube.com/watch?v={post['youtube_id']}"
+    embed_url = f"https://www.youtube-nocookie.com/embed/{post['youtube_id']}"
+    summary_html = "\n      ".join(f"<p>{esc(paragraph)}</p>" for paragraph in post["summary"])
+    learn_html = "\n        ".join(f"<li>{esc(item)}</li>" for item in post["learn"])
+    chapters = post.get("chapters") or []
+    chapters_html = ""
+    if chapters:
+        items = "\n        ".join(
+            f"<li><time>{esc(chapter['time'])}</time><span>{esc(chapter['label'])}</span></li>"
+            for chapter in chapters
+        )
+        chapters_html = f"""
+      <h2>Videoda nələr var</h2>
+      <ol class="chapters">
+        {items}
+      </ol>"""
+    related_html = ""
+    related_items = []
+    for related_slug in post.get("related") or []:
+        related_post = posts_by_slug[related_slug]
+        related_items.append(
+            f'<li><a href="/blog/{esc(related_slug)}/">{esc(related_post["title"])}</a></li>'
+        )
+    if related_items:
+        related_html = (
+            "\n      <h2>Oxşar məqalələr</h2>\n      <ul class=\"links\">\n        "
+            + "\n        ".join(related_items)
+            + "\n      </ul>"
+        )
+    video_class = "video-wrap is-short" if post.get("format") == "short" else "video-wrap"
+
+    body = f"""<main id="content">
+    {crumbs([("Ana səhifə", "/"), ("Blog", "/blog/"), (post["title"], None)])}
+    <article>
+      <p class="meta"><time datetime="{esc(post['date'])}">{esc(format_az_date(post['date']))}</time> · BitkoinAz · {esc(post.get('duration_label') or '')}</p>
+      <h1>{esc(post['title'])}</h1>
+      {summary_html}
+      <div class="{video_class}">
+        <iframe src="{esc(embed_url)}" title="{esc(post['youtube_title'])}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe>
+      </div>
+      <p><a class="watch-link" href="{esc(youtube_url)}">Videonu YouTube-da izlə</a></p>
+      <h2>Bu videoda nə öyrənəcəksən</h2>
+      <ul>
+        {learn_html}
+      </ul>{chapters_html}
+      <h2>Yekun</h2>
+      <p>{esc(post['conclusion'])}</p>{related_html}
+      <h2>Keçidlər</h2>
+      <ul class="links">
+        <li><a href="{esc(youtube_url)}">YouTube videosu</a></li>
+        <li><a href="{CHANNEL_URL}">BitkoinAz YouTube kanalı</a></li>
+        <li><a href="{TELEGRAM_CHANNEL}">Telegram kanalı @kriptoqraf</a></li>
+        <li><a href="{TELEGRAM_GROUP}">Telegram qrupu @bitkoinaz</a></li>
+      </ul>
+      <p class="note">Yeni dərslər üçün BitkoinAz YouTube kanalına abunə ol. Sualları Telegram qrupunda @bitkoinaz yaza bilərsən, xəbərlər isə @kriptoqraf kanalındadır.</p>
+      <p class="disclaimer">Bu məqalə və video yalnız məlumat üçündür. Bu, maliyyə məsləhəti deyil. Kriptovalyuta risklidir və heç bir gəlir zəmanəti yoxdur.</p>
+    </article>
+    <footer>
+      <p><a href="/blog/">Bütün məqalələr</a> · <a href="/">Ana səhifə</a></p>
+    </footer>
+  </main>"""
+
+    posting = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "BlogPosting",
+                "@id": canonical,
+                "headline": post["title"],
+                "description": post["description"],
+                "datePublished": post["date"],
+                "dateModified": post.get("updated") or post["date"],
+                "inLanguage": "az",
+                "mainEntityOfPage": canonical,
+                "image": post["thumbnail"],
+                "author": {"@type": "Organization", "name": "BitkoinAz", "url": SITE + "/"},
+                "publisher": {"@type": "Organization", "name": "BitkoinAz", "url": SITE + "/"},
+                "video": {"@id": canonical + "#video"},
+            },
+            {
+                "@type": "VideoObject",
+                "@id": canonical + "#video",
+                "name": post["youtube_title"],
+                "description": post["description"],
+                "thumbnailUrl": post["thumbnail"],
+                "uploadDate": post["youtube_published"],
+                "duration": post["duration"],
+                "embedUrl": embed_url,
+                "contentUrl": youtube_url,
+                "inLanguage": "az",
+                "publisher": {"@type": "Organization", "name": "BitkoinAz", "url": CHANNEL_URL},
+            },
+            breadcrumb_ld(
+                [
+                    ("Ana səhifə", SITE + "/"),
+                    ("Blog", SITE + "/blog/"),
+                    (post["title"], canonical),
+                ]
+            ),
+        ],
+    }
+    return page_shell(
+        title=post["seo_title"],
+        description=post["description"],
+        canonical=canonical,
+        og_type="article",
+        og_image=post["thumbnail"],
+        json_ld_data=posting,
+        body=body,
+        css_href="/blog/blog.css",
+    )
+
+
+def write_sitemap(posts: list[dict]) -> None:
+    urls = [
+        (f"{SITE}/", "weekly", "1.0"),
+        (f"{SITE}/blog/", "weekly", "0.8"),
+    ]
+    for post in posts:
+        urls.append((f"{SITE}/blog/{post['slug']}/", "monthly", "0.7"))
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ]
+    for loc, freq, priority in urls:
+        lastmod = date.today().isoformat()
+        if loc.startswith(f"{SITE}/blog/") and loc != f"{SITE}/blog/":
+            slug = loc.rstrip("/").split("/")[-1]
+            match = next(post for post in posts if post["slug"] == slug)
+            lastmod = match.get("updated") or match["date"]
+        elif loc == f"{SITE}/blog/" and posts:
+            lastmod = posts[0].get("updated") or posts[0]["date"]
+        lines.extend(
+            [
+                "  <url>",
+                f"    <loc>{esc(loc)}</loc>",
+                f"    <lastmod>{esc(lastmod)}</lastmod>",
+                f"    <changefreq>{freq}</changefreq>",
+                f"    <priority>{priority}</priority>",
+                "  </url>",
+            ]
+        )
+    lines.append("</urlset>")
+    (ROOT / "sitemap.xml").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def cleanup_removed(posts: list[dict]) -> None:
+    keep = {post["slug"] for post in posts}
+    blog_dir = ROOT / "blog"
+    for child in blog_dir.iterdir():
+        if child.is_dir() and child.name not in keep and (child / "index.html").exists():
+            (child / "index.html").unlink()
+            try:
+                child.rmdir()
+            except OSError:
+                pass
+
+
+def main() -> None:
+    posts = load_posts()
+    posts_by_slug = {post["slug"]: post for post in posts}
+    (ROOT / "blog" / "index.html").write_text(render_index(posts), encoding="utf-8")
+    for post in posts:
+        folder = ROOT / "blog" / post["slug"]
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "index.html").write_text(render_post(post, posts_by_slug), encoding="utf-8")
+    cleanup_removed(posts)
+    write_sitemap(posts)
+    print(f"Wrote blog index, {len(posts)} article(s), and sitemap.xml")
+
+
+if __name__ == "__main__":
+    main()
