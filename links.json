@@ -1,23 +1,23 @@
 {
   "title": {
-    "en": "Exclusive Offers for BitkoinAz users",
-    "az": "BitkoinAz istifadəçiləri üçün eksklüziv təkliflər"
+    "az": "BitkoinAz istifadəçiləri üçün eksklüziv təkliflər",
+    "en": "Exclusive Offers for BitkoinAz users"
   },
   "subtitle": {
-    "en": "BitkoinAz Youtube Chanell page",
-    "az": "BitkoinAz YouTube kanalı səhifəsi"
+    "az": "BitkoinAz YouTube kanalı səhifəsi",
+    "en": "BitkoinAz Youtube Chanell page"
   },
   "footer": {
-    "en": "Rewards are paid by the exchange after sign-up and deposit.",
-    "az": "Bonusları qeydiyyat və depozitdən sonra birja ödəyir."
+    "az": "Bonusları qeydiyyat və depozitdən sonra birja ödəyir.",
+    "en": "Rewards are paid by the exchange after sign-up and deposit."
   },
   "follow": {
-    "en": "Follow us",
-    "az": "Bizə qoşul"
+    "az": "Bizə qoşul",
+    "en": "Follow us"
   },
   "claim": {
-    "en": "Claim",
-    "az": "Al"
+    "az": "Al",
+    "en": "Claim"
   },
   "featured": "binance",
   "exchanges": [
@@ -26,98 +26,104 @@
       "name": "Binance",
       "url": "https://www.binance.com/join?ref=EARN20",
       "bonus": {
-        "en": "Trade $300 in bStocks and get 15 USDC - Only with EARN20 referal code",
-        "az": "Yalnız EARN20 referal kodu ilə bStocks-da $300 ticarət et və 15 USDC qazan"
+        "az": "Yalnız EARN20 referal kodu ilə bStocks-da $300 ticarət et və 15 USDC qazan",
+        "en": "Trade $300 in bStocks and get 15 USDC - Only with EARN20 referal code"
       },
       "highlight": {
-        "en": "15 USDC",
-        "az": "15 USDC"
+        "az": "15 USDC",
+        "en": "15 USDC"
       },
       "badge": "",
-      "icon": "icons/binance.svg"
+      "icon": "icons/binance.svg",
+      "enabled": true
     },
     {
       "id": "bybit",
       "name": "Bybit",
       "url": "https://partner.bybit.com/b/bitkoin",
       "bonus": {
-        "en": "Up to $250 each for you and a friend for completing tasks",
-        "az": "Tapşırıqları yerinə yetirdikdə sənə və dostuna hər birinizə $250-dək"
+        "az": "Tapşırıqları yerinə yetirdikdə sənə və dostuna hər birinizə $250-dək",
+        "en": "Up to $250 each for you and a friend for completing tasks"
       },
       "highlight": {
-        "en": "$250",
-        "az": "$250"
+        "az": "$250",
+        "en": "$250"
       },
       "badge": "",
-      "icon": "icons/bybit.svg"
+      "icon": "icons/bybit.svg",
+      "enabled": false
     },
-        {
+    {
       "id": "weex",
       "name": "Weex",
       "url": "https://www.weex.io/events/trading-deposit-bonus/deposit-trade-rolex?type=activities&vipCode=bitkoinaz",
       "bonus": {
-        "en": "Special welcome reward for new users! Deposit a net amount of at least 100 USDT and reach a futures trading volume of 500 USDT to earn a 10 USDT bonus.",
-        "az": " Yeni istifadəçilərə xüsusi başlanğıc mükafatı! Ən azı 100 USDT xalis vəsait yatırın və 500 USDT fyuçers ticarət həcminə çataraq 10 USDT bonus qazanın."
+        "az": " Yeni istifadəçilərə xüsusi başlanğıc mükafatı! Ən azı 100 USDT xalis vəsait yatırın və 500 USDT fyuçers ticarət həcminə çataraq 10 USDT bonus qazanın.",
+        "en": "Special welcome reward for new users! Deposit a net amount of at least 100 USDT and reach a futures trading volume of 500 USDT to earn a 10 USDT bonus."
       },
       "highlight": {
-        "en": "$10",
-        "az": "$10"
+        "az": "$10",
+        "en": "$10"
       },
       "badge": "",
-      "icon": "icons/weex.png"
+      "icon": "icons/weex.png",
+      "enabled": false
     },
     {
       "id": "mexc",
       "name": "MEXC",
       "url": "https://www.mexc.com/ru-RU/acquisition/custom-sign-up?shareCode=mexc-bitkoinaz",
       "bonus": {
-        "en": "High rebate rate and exclusive campaigns",
-        "az": "Yüksək rebate faizi və xüsusi kampaniyalar"
+        "az": "Yüksək rebate faizi və xüsusi kampaniyalar",
+        "en": "High rebate rate and exclusive campaigns"
       },
       "highlight": {
-        "en": "High rebate rate",
-        "az": "Yüksək rebate faizi"
+        "az": "Yüksək rebate faizi",
+        "en": "High rebate rate"
       },
       "badge": "",
-      "icon": "icons/mexc.svg"
+      "icon": "icons/mexc.svg",
+      "enabled": false
     },
     {
       "id": "bitget",
       "name": "Bitget",
       "url": "https://partner.bitget.com/bg/bitkoinaz",
       "bonus": {
-        "en": "High rebate rate and exclusive campaigns",
-        "az": "Yüksək rebate faizi və xüsusi kampaniyalar"
+        "az": "Yüksək rebate faizi və xüsusi kampaniyalar",
+        "en": "High rebate rate and exclusive campaigns"
       },
       "highlight": {
-        "en": "High rebate rate",
-        "az": "Yüksək rebate faizi"
+        "az": "Yüksək rebate faizi",
+        "en": "High rebate rate"
       },
       "badge": "",
-      "icon": "icons/bitget.png"
+      "icon": "icons/bitget.png",
+      "enabled": true
     },
     {
       "id": "okx",
       "name": "OKX",
       "url": "https://okx.com/join/KRIPTOQRAF",
       "bonus": {
-        "en": "High rebate rate and exclusive campaigns",
-        "az": "Yüksək rebate faizi və xüsusi kampaniyalar"
+        "az": "Yüksək rebate faizi və xüsusi kampaniyalar",
+        "en": "High rebate rate and exclusive campaigns"
       },
       "highlight": {
-        "en": "High rebate rate",
-        "az": "Yüksək rebate faizi"
+        "az": "Yüksək rebate faizi",
+        "en": "High rebate rate"
       },
       "badge": "",
-      "icon": "icons/okx.svg"
+      "icon": "icons/okx.svg",
+      "enabled": true
     }
   ],
   "socials": [
     {
       "id": "telegram",
       "name": {
-        "en": "Telegram Channel",
-        "az": "Telegram kanalı"
+        "az": "Telegram kanalı",
+        "en": "Telegram Channel"
       },
       "url": "https://t.me/kriptoqraf",
       "icon": "icons/telegram.svg"
@@ -125,8 +131,8 @@
     {
       "id": "community",
       "name": {
-        "en": "Community",
-        "az": "İcma"
+        "az": "İcma",
+        "en": "Community"
       },
       "url": "https://t.me/bitkoinaz",
       "icon": "icons/telegram.svg"
@@ -134,8 +140,8 @@
     {
       "id": "x",
       "name": {
-        "en": "X (Twitter)",
-        "az": "X (Twitter)"
+        "az": "X (Twitter)",
+        "en": "X (Twitter)"
       },
       "url": "https://x.com/khudatzada",
       "icon": "icons/x.svg"
@@ -143,8 +149,8 @@
     {
       "id": "youtube",
       "name": {
-        "en": "YouTube",
-        "az": "YouTube"
+        "az": "YouTube",
+        "en": "YouTube"
       },
       "url": "https://www.youtube.com/@bitkoinaz",
       "icon": "icons/youtube.svg"
@@ -155,9 +161,15 @@
     "offersAboveBlog": true,
     "banner": {
       "enabled": false,
-      "text": { "az": "", "en": "" },
+      "text": {
+        "az": "",
+        "en": ""
+      },
       "url": "",
-      "cta": { "az": "", "en": "" }
+      "cta": {
+        "az": "",
+        "en": ""
+      }
     }
   }
 }
