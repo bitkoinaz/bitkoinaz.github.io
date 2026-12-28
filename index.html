@@ -370,13 +370,13 @@
         if (!buttons) return "";
         return '<section class="follow" aria-label="' + esc(followLabel) + '"><p class="follow-title">' + esc(followLabel) + '</p><div class="socials">' + buttons + "</div></section>";
       }
-      function claimHtml(url, name, claimLabel, large, id) {
+      function claimHtml(url, name, claimLabel, large, id, featuredTrack) {
         var href = safeUrl(url);
         var label = claimLabel + " " + String(name || "").trim();
         var cls = large ? "claim claim-lg" : "claim";
         if (!href) return '<span class="' + cls + '" aria-disabled="true">' + esc(claimLabel) + " ›</span>";
         var slug = normId(id) || "link";
-        var path = "click-" + slug + (large ? "-featured" : "");
+        var path = "click-" + slug + ((featuredTrack === undefined ? large : featuredTrack) ? "-featured" : "");
         return '<a class="' + cls + '" href="' + esc(href) + '" target="_blank" rel="noopener" aria-label="' + esc(label) + '" data-goatcounter-click="' + esc(path) + '" data-goatcounter-title="' + esc(name) + '">' + esc(claimLabel) + " ›</a>";
       }
       function langSwitcher() {
@@ -400,20 +400,16 @@
       function offerCard(item, claimLabel, featured) {
         var name = t(item.name, lang);
         var search = (name + " " + t(item.bonus, lang)).toLowerCase();
-        var cls = featured ? "featured reveal tilt" : "row reveal tilt";
-        var html = '<article class="' + cls + '" data-offer data-search="' + esc(search) + '">';
-        if (featured) {
-          html += '<div class="featured-top">' + logoHtml(item.id, name, item.icon) +
-            '<div><div class="name-line"><h2>' + esc(name) + "</h2>" + tagHtml(t(item.badge, lang)) + "</div>" +
-            '<p class="bonus">' + bonusHtml(t(item.bonus, lang), t(item.highlight, lang)) + "</p></div></div>" +
-            claimHtml(item.url, name, claimLabel, true, item.id);
-        } else {
-          html += logoHtml(item.id, name, item.icon) +
-            '<div class="meta"><div class="name-line"><h2>' + esc(name) + "</h2>" + tagHtml(t(item.badge, lang)) + "</div>" +
-            '<p class="bonus">' + bonusHtml(t(item.bonus, lang), t(item.highlight, lang)) + "</p></div>" +
-            claimHtml(item.url, name, claimLabel, false, item.id);
-        }
-        return html + "</article>";
+        var highlight = t(item.highlight, lang).trim();
+        var cls = "offer-card reveal tilt" + (featured ? " is-featured" : "");
+        var html = '<article class="' + cls + '" data-offer data-id="' + esc(normId(item.id)) + '" data-search="' + esc(search) + '">';
+        html += '<div class="offer-visual">' + logoHtml(item.id, name, item.icon);
+        if (highlight) html += '<span class="offer-highlight">' + esc(highlight) + "</span>";
+        html += "</div>";
+        html += '<div class="offer-body"><div class="name-line"><h3>' + esc(name) + "</h3>" + tagHtml(t(item.badge, lang)) + "</div>";
+        html += '<p class="bonus">' + bonusHtml(t(item.bonus, lang), highlight) + "</p>";
+        html += claimHtml(item.url, name, claimLabel, true, item.id, featured);
+        return html + "</div></article>";
       }
       function applyOfferSearch() {
         var input = document.getElementById("offer-search");
@@ -455,15 +451,13 @@
         html += '<p class="lead">' + esc(lang === "az" ? "Bitcoin, Binance və kriptovalyuta haqqında sadə dərslər, bazar izahı və canlı icma." : "Simple lessons on Bitcoin, Binance, and crypto, plus a live community.") + "</p>";
         html += '<div class="hero-actions"><a class="btn btn-primary" href="/blog/">' + esc(lang === "az" ? "Dərslər" : "Lessons") + '</a><a class="btn" href="https://www.youtube.com/@bitkoinaz" target="_blank" rel="noopener">YouTube</a><a class="btn" href="https://t.me/kriptoqraf" target="_blank" rel="noopener">Telegram</a></div></div>';
         html += '<div class="hero-stage reveal" aria-hidden="true"><div class="orbit"><span class="orbit-ring"></span><span class="orbit-ring r2"></span><span class="orbit-ring r3"></span><span class="orbit-core">B</span><span class="coin c1">BTC</span><span class="coin c2">ETH</span><span class="coin c3">USDT</span></div></div></section>';
-        html += '<section class="section reveal"><div class="section-head"><h2>' + esc(lang === "az" ? "Son dərslər" : "Latest lessons") + '</h2><a href="/blog/">' + esc(lang === "az" ? "Bloqa keç" : "Open blog") + '</a></div><div class="story-grid" id="home-posts"></div></section>';
-        html += '<section class="section"><div class="section-head reveal"><div><p class="kicker">' + esc(subtitle || "BitkoinAz") + "</p><h2>" + esc(title) + "</h2></div></div>";
+        html += '<section class="section offers-section" id="offers"><div class="section-head reveal"><div><p class="kicker">' + esc(subtitle || "BitkoinAz") + "</p><h2>" + esc(title) + "</h2></div><span class=\"offer-count\">" + esc(String((featured ? 1 : 0) + rest.length) + " " + (lang === "az" ? "birja" : "exchanges")) + "</span></div>";
         html += '<div class="toolbar offer-tools reveal"><label class="search-field"><span class="sr-only">' + esc(lang === "az" ? "Birja axtar" : "Search exchanges") + '</span><input type="search" id="offer-search" placeholder="' + esc(lang === "az" ? "Birja axtar: Binance, Bybit, OKX" : "Search exchanges") + '" autocomplete="off"></label><p class="filter-empty" id="offer-empty" hidden>' + esc(lang === "az" ? "Bu axtarışa uyğun birja tapılmadı." : "No exchange matches this search.") + "</p></div>";
+        html += '<div class="offer-grid">';
         if (featured) html += offerCard(featured, claimLabel, true);
-        if (rest.length) {
-          html += '<div class="offer-grid">';
-          rest.forEach(function (item) { html += offerCard(item, claimLabel, false); });
-          html += "</div>";
-        }
+        rest.forEach(function (item) { html += offerCard(item, claimLabel, false); });
+        html += "</div></section>";
+        html += '<section class="section reveal"><div class="section-head"><h2>' + esc(lang === "az" ? "Son dərslər" : "Latest lessons") + '</h2><a href="/blog/">' + esc(lang === "az" ? "Bloqa keç" : "Open blog") + '</a></div><div class="story-grid" id="home-posts"></div></section>';
         html += '<section class="section reveal"><div class="section-head"><h2>' + esc(followLabel) + '</h2></div><div class="community-grid">';
         html += '<a class="community-card tilt" href="https://www.youtube.com/@bitkoinaz" target="_blank" rel="noopener"><span>YouTube</span><strong>@bitkoinaz</strong></a>';
         html += '<a class="community-card tilt" href="https://t.me/kriptoqraf" target="_blank" rel="noopener"><span>Telegram</span><strong>@kriptoqraf</strong></a>';
