@@ -251,7 +251,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: rgba(12
   position: relative; display: inline-flex; align-items: center; max-width: 60%; padding: 8px 14px; border-radius: 16px;
   background: linear-gradient(135deg, rgba(25, 211, 138, 0.22), rgba(125, 255, 196, 0.08));
   border: 1px solid rgba(125, 255, 196, 0.35); color: var(--green-2);
-  font-family: Syne, Manrope, sans-serif; font-weight: 800; font-size: 18px; line-height: 1.15; text-align: right; letter-spacing: -0.02em;
+  font-family: Manrope, "Segoe UI", sans-serif; font-weight: 800; font-size: 16px; line-height: 1.25; text-align: right; letter-spacing: -0.01em;
 }
 .pv .offer-body { display: flex; flex-direction: column; flex: 1 1 auto; padding: 18px 20px 20px; }
 .pv .name-line { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
