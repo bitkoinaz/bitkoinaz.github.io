@@ -11,7 +11,7 @@ import html
 import json
 import re
 import sys
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,11 +20,14 @@ SITE = "https://bitkoinaz.github.io"
 CHANNEL_URL = "https://www.youtube.com/@bitkoinaz"
 TELEGRAM_CHANNEL = "https://t.me/kriptoqraf"
 TELEGRAM_GROUP = "https://t.me/bitkoinaz"
-BLOCKED_VIDEO_IDS = {
-    "L4SvMuCgzlc",
-    "Mj6Ilwokiss",
-    "JtQfz0ZFIC4",
-    "ZyL5pMj6Imw",
+# Videos that were scheduled ahead of time. Each one is blocked only until its
+# scheduled publish time (Baku time, UTC+4) and is allowed after that.
+BAKU_TZ = timezone(timedelta(hours=4))
+SCHEDULED_VIDEO_PUBLISH = {
+    "L4SvMuCgzlc": datetime(2027, 1, 3, 19, 0, tzinfo=BAKU_TZ),
+    "Mj6Ilwokiss": datetime(2027, 1, 5, 19, 0, tzinfo=BAKU_TZ),
+    "JtQfz0ZFIC4": datetime(2027, 1, 6, 19, 0, tzinfo=BAKU_TZ),
+    "ZyL5pMj6Imw": datetime(2027, 1, 9, 19, 0, tzinfo=BAKU_TZ),
 }
 EM_DASH = "\u2014"
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -99,8 +102,12 @@ def load_posts() -> list[dict]:
         seen.add(slug)
         if not YT_ID_RE.match(youtube_id):
             die(f"{slug}: youtube_id must be an 11-character YouTube id")
-        if youtube_id in BLOCKED_VIDEO_IDS:
-            die(f"{slug}: video {youtube_id} is scheduled or not public yet")
+        scheduled_at = SCHEDULED_VIDEO_PUBLISH.get(youtube_id)
+        if scheduled_at is not None and datetime.now(timezone.utc) < scheduled_at:
+            die(
+                f"{slug}: video {youtube_id} is scheduled for "
+                f"{scheduled_at.strftime('%Y-%m-%d %H:%M')} Baku time and cannot be published before then"
+            )
         if youtube_id in SHORT_VIDEO_IDS or str(post.get("format") or "").lower() == "short":
             die(f"{slug}: Shorts videos cannot be published as blog posts")
         title_blob = f"{post.get('youtube_title') or ''} {post.get('title') or ''}".lower()
