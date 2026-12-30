@@ -21,7 +21,6 @@ CHANNEL_URL = "https://www.youtube.com/@bitkoinaz"
 TELEGRAM_CHANNEL = "https://t.me/kriptoqraf"
 TELEGRAM_GROUP = "https://t.me/bitkoinaz"
 BLOCKED_VIDEO_IDS = {
-    "AVD-_ZyxWIo",
     "L4SvMuCgzlc",
     "Mj6Ilwokiss",
     "JtQfz0ZFIC4",
