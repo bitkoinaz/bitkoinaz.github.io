@@ -1,6 +1,76 @@
 {
   "posts": [
     {
+      "slug": "binance-spot-limit-ve-market-order",
+      "title": "Binance Spot-da kriptovalyuta necə alınır və satılır? Limit və Market order",
+      "seo_title": "Binance Spot: Limit və Market order ilə kripto alış-satış | BitkoinAz",
+      "description": "BitkoinAz videosu: Binance Spot-da ADA və ETH ilə Limit və Market order, sifarişi ləğv etmək və Spot komissiyaları sadə dildə.",
+      "date": "2026-12-30",
+      "updated": "2026-12-30",
+      "youtube_id": "AVD-_ZyxWIo",
+      "youtube_title": "Binance Spot Alış-Satış Dərs 1: Limit və Market Order (ADA & ETH Canlı Nümunə)",
+      "youtube_published": "2026-12-29T16:00:32+00:00",
+      "duration": "PT3M17S",
+      "duration_label": "3:17",
+      "thumbnail": "https://i.ytimg.com/vi/AVD-_ZyxWIo/maxresdefault.jpg",
+      "thumbnail_alt": "BitkoinAz videosunun üz şəkli: Binance Spot-da Limit və Market order ilə kriptovalyuta alış-satışı",
+      "summary": [
+        "Bu dərsimizdə Binance-da Spot alış-satışın nə olduğunu və Limit order ilə Market order arasındakı fərqi izah edirik.",
+        "Real balansla Cardano (ADA) və Ethereum (ETH) alıb-sataraq hər addımı canlı göstəririk.",
+        "Dərsin sonunda Binance Spot komissiyalarına və komissiyanı BNB ilə ödədikdə verilən endirimə baxırıq."
+      ],
+      "learn": [
+        "Spot alış-satışda kriptovalyutanı öz pulunla birbaşa alırsan. Aldığın coin Spot cüzdanında görünür.",
+        "Spot balansını Assets bölməsindəki Spot cüzdanında görə bilərsən. Birjada kriptovalyuta almaq üçün adətən ABŞ dollarına bağlanmış stabil coin olan USDT-dən istifadə edilir.",
+        "Lazım olan cütü, məsələn ADA/USDT və ya ETH/USDT, Spot ticarət ekranının sağ tərəfindəki axtarışdan tapa bilərsən.",
+        "Limit alışda alacağın qiyməti özün yazırsan. Videoda cari qiymətdən bir qədər aşağı qiymətlə 10 dollarlıq ADA sifarişi verilir. Sifariş Open Orders bölməsində gözləyir və icra olunmadan əvvəl Cancel düyməsi ilə ləğv edilə bilir.",
+        "Ardınca cari qiymətlə 10 USDT-lik ADA alınır və Limit bölməsində satılır. Satışda 100% seçərək bütün ADA-nı sata bilərsən.",
+        "Market orderdə qiymət yazmırsan: həmin andakı bazar qiyməti ilə dərhal alıb satırsan. Videoda Market ilə 12 USDT-lik ETH alınır və sonra yenidən satılır.",
+        "Binance-da standart istifadəçi üçün Spot komissiyası 0.10%-dir, yəni 100 dollarlıq əməliyyatda 10 sent. Komissiyanı BNB ilə ödəməyi aktiv etsən, komissiya 0.075%-ə düşür."
+      ],
+      "chapters": [
+        {
+          "time": "00:00",
+          "label": "Giriş və Spot alış-satış nədir?"
+        },
+        {
+          "time": "00:22",
+          "label": "Spot balansı və USDT nədir?"
+        },
+        {
+          "time": "00:54",
+          "label": "ADA/USDT axtarışı, Limit alış və sifarişi ləğv etmək"
+        },
+        {
+          "time": "01:28",
+          "label": "10 USDT ilə ADA-nın Limit alışı və Spot balansı"
+        },
+        {
+          "time": "01:47",
+          "label": "ADA-nın Limit satışı və yenilənən balans"
+        },
+        {
+          "time": "02:02",
+          "label": "ETH/USDT axtarışı və Market ilə alış-satış"
+        },
+        {
+          "time": "02:41",
+          "label": "Binance Spot komissiyası və BNB ilə endirim"
+        },
+        {
+          "time": "03:04",
+          "label": "Yekun"
+        }
+      ],
+      "conclusion": "Qiyməti özün müəyyən etmək istəyirsənsə, Limit orderdən istifadə et. Dərhal alış-satış etmək istəyirsənsə, Market orderdən istifadə edə bilərsən. Sifarişi təsdiqləməzdən əvvəl ticarət cütünü, qiyməti, məbləği və komissiyanı yoxla. Kriptovalyutanın qiyməti dəyişə bilər və komissiya da nəticəyə təsir edir.",
+      "related": [
+        "kriptovalyuta-nedir",
+        "kriptonu-2027-de-harada-saxlamaq",
+        "piramida-ve-firildaq-layihelerini-tanimaq"
+      ],
+      "topic": "baslangic"
+    },
+    {
       "slug": "kriptonu-kartla-xercle-kolo-20-bonus",
       "title": "Kriptonu kartla xərclə: Kolo +20$ BONUS 💳🔥",
       "seo_title": "Kriptonu kartla xərclə: Kolo +20$ BONUS 💳🔥 | BitkoinAz",
