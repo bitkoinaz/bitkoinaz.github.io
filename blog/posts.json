@@ -1,6 +1,65 @@
 {
   "posts": [
     {
+      "slug": "leobank-ile-kriptovalyuta-almaq",
+      "title": "Leobank ilə Kriptovalyuta Necə Alınır? Komissiyalar və Qaydalar",
+      "seo_title": "Leobank ilə Kripto Almaq: Şərtlər və Komissiya | BitkoinAz",
+      "description": "Leobank tətbiqində kriptovalyuta almaq prosesi, komissiya haqları, saxlama şərtləri və xüsusiyyətləri haqqında ətraflı bələdçi.",
+      "date": "2026-12-30",
+      "updated": "2026-12-30",
+      "youtube_id": "81kumPrsSaw",
+      "youtube_title": "Azərbaycanda Leobank ilə Kriptovalyuta Necə Alınır? Bitkoin almağın asan yolu",
+      "youtube_published": "2026-10-20T16:00:08Z",
+      "duration": "PT10M59S",
+      "duration_label": "10:59",
+      "thumbnail": "https://i.ytimg.com/vi/81kumPrsSaw/maxresdefault.jpg",
+      "thumbnail_alt": "Leobank tətbiqində kriptovalyuta və sərmayələr bölməsinin nümayişi",
+      "summary": [
+        "Leobank tətbiqindəki investisiya bölməsi vasitəsilə birjalara daxil olmadan birbaşa bank kartı ilə kriptovalyuta almaq mümkündür. Bu üsul qrafikləri təhlil etmək, xarici birjalarda qeydiyyatdan keçmək və ya fərqli platformalarla məşğul olmaq istəməyən şəxslər üçün rahat alternativ təqdim edir.",
+        "Bank daxilində kriptovalyuta alarkən əməliyyat məbləğindən 2 faiz (minimum 1 dollar) komissiya tutulur. Aktivlərin saxlanması ilk 30 gün pulsuzdur, lakin 31-ci gündən etibarən əksər kriptovalyutalar üçün aylıq 1.25 faiz saxlama haqqı tətbiq edilir.",
+        "Nəzərə almaq lazımdır ki, Leobank vasitəsilə alınan kriptovalyutaları xarici şəxsi cüzdana və ya birjalara köçürmək olmur. Alınan aktivlər fərq müqavilələri (CFD) şəklində təqdim edilir və yalnız tətbiq daxilində satılaraq yerli valyutaya çevrilə bilər."
+      ],
+      "learn": [
+        "Leobank tətbiqində investisiya bölməsinin iş prinsipini",
+        "Kriptovalyuta alış-verişi üçün tələb olunan komissiya faizlərini",
+        "30 gündən sonra hesablanan aylıq saxlama komissiyalarını",
+        "Tətbiq vasitəsilə addım-addım kripto alışının necə edildiyini",
+        "Bank daxilində alınan aktivlərin xarici cüzdanlara niyə çıxarıla bilmədiyini"
+      ],
+      "chapters": [
+        {
+          "time": "00:00",
+          "label": "Giriş və videonun məqsədi"
+        },
+        {
+          "time": "01:00",
+          "label": "Leobank investisiya bölməsi və kripto siyahısı"
+        },
+        {
+          "time": "02:40",
+          "label": "Komissiyalar və saxlama şərtləri"
+        },
+        {
+          "time": "06:40",
+          "label": "Tətbiqdə kriptovalyuta alışı prosesi"
+        },
+        {
+          "time": "07:24",
+          "label": "Leobank kripto xidmətinin xüsusiyyətləri"
+        },
+        {
+          "time": "09:47",
+          "label": "Bu üsul kimlər üçün uyğundur"
+        }
+      ],
+      "conclusion": "Leobank vasitəsilə kriptovalyuta almaq texniki bilik tələb etmədən prosesi sadələşdirir və bank köçürmələri riskini minimuma endirir. Lakin yüksək komissiyalar və aktivləri şəxsi cüzdana çıxarmağın mümkün olmaması uzunmüddətli saxlama üçün əlverişli olmaya bilər.",
+      "related": [
+        "binance-spot-limit-ve-market-order",
+        "kriptovalyuta-nedir"
+      ],
+      "topic": "baslangic"
+    },
+    {
       "slug": "binance-spot-limit-ve-market-order",
       "title": "Binance Spot-da kriptovalyuta necə alınır və satılır? Limit və Market order",
       "seo_title": "Binance Spot: Limit və Market order ilə kripto alış-satış | BitkoinAz",
