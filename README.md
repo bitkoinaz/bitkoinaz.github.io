@@ -83,7 +83,7 @@
 
 ### Как добавить статью
 
-1. Проверьте, что видео уже открыто на YouTube и это длинный ролик, не Shorts. Shorts в блог не публикуйте. Скрытые и запланированные ролики тоже не публикуйте. Сейчас нельзя публиковать: `AVD-_ZyxWIo`, `L4SvMuCgzlc`, `Mj6Ilwokiss`, `JtQfz0ZFIC4`, `ZyL5pMj6Imw`.
+1. Проверьте, что видео уже открыто на YouTube и это длинный ролик, не Shorts. Shorts в блог не публикуйте. Скрытые и запланированные ролики тоже не публикуйте. Сейчас нельзя публиковать: `L4SvMuCgzlc`, `Mj6Ilwokiss`, `JtQfz0ZFIC4`, `ZyL5pMj6Imw`.
 2. Откройте `blog/posts.json` и скопируйте шаблон из [`blog/ARTICLE_TEMPLATE.md`](blog/ARTICLE_TEMPLATE.md).
 3. Заполните поля. `slug` - латиница и дефисы, он станет адресом `/blog/<slug>/`. В `related` укажите slug других статей. В `topic` укажите `saxlama`, `tehlukesizlik` или `baslangic`. В текстах используйте только короткий дефис `-`, без длинного тире. Скрипт отклонит Shorts и ролики короче 60 секунд.
 4. Запустите `python3 scripts/build_blog.py`.
